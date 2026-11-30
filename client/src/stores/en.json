@@ -562,7 +562,7 @@
     "empty": "Empty",
     "rankForOption": "Rank for the option: {option}",
     "sortedOptions": "Options sorted",
-    "orderComplete": "The items are now in the correct order.",
+    "orderComplete": "Check this box to save your answer. By checking it, you also confirm that the items are in the correct order.",
     "confirmationGuide": "When ready, check the box to confirm your answer.",
     "inPosition": "In position ",
     "announcement": {
@@ -609,7 +609,7 @@
   },
   "SubmissionInfoDialog": {
     "title": "Submit answers",
-    "text": "If you want a copy of your answers, please write your email address in the provided field.",
+    "text": "Enter your email address if you want a copy of your answers. You can also submit your answers without an email address. Your answers are saved when you press Submit.",
     "email": "Email address (optional)"
   },
   "AnswersList": {
