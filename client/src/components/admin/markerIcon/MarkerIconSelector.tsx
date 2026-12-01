@@ -40,7 +40,7 @@ interface Props {
  */
 function getInitialTab(value: MarkerIconValue): MarkerIconSource {
   if (!value?.svg) {
-    return 'emoji';
+    return 'treds';
   }
   return value.source ?? 'app';
 }
@@ -126,8 +126,8 @@ export default function MarkerIconSelector({
               variant="scrollable"
               scrollButtons="auto"
             >
-              <Tab label={tr.MarkerIconSelect.emojiTab} value="emoji" />
               <Tab label={tr.MarkerIconSelect.tredsTab} value="treds" />
+              <Tab label={tr.MarkerIconSelect.emojiTab} value="emoji" />
               <Tab label={tr.MarkerIconSelect.appTab} value="app" />
             </Tabs>
           </Box>
