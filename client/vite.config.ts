@@ -1,7 +1,8 @@
 import react from '@vitejs/plugin-react';
 import 'dotenv/config';
+import { readFileSync } from 'fs';
 import { resolve } from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig, Plugin } from 'vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
 
 const proxyAddress = process.env.API_URL ?? 'http://server:3000';
@@ -14,6 +15,47 @@ const isIndexRoute = (url: string) =>
   !url.startsWith('/logout') &&
   !url.startsWith('/@') &&
   !url.includes('.');
+
+/**
+ * Self-hosts the Emojibase data used by the emoji picker (frimousse) at /emojibase,
+ * so that it doesn't need to be fetched from a CDN (blocked by CSP connect-src).
+ * Serves the files from node_modules in development and emits them into the build output.
+ */
+function selfHostedEmojibaseData(): Plugin {
+  const urlPath = '/emojibase';
+  const locales = ['fi', 'en'];
+  const files = ['data.json', 'messages.json'];
+  const readDataFile = (locale: string, file: string) =>
+    readFileSync(
+      resolve(__dirname, 'node_modules/emojibase-data', locale, file),
+    );
+  return {
+    name: 'self-hosted-emojibase-data',
+    configureServer(server) {
+      server.middlewares.use(urlPath, (req, res, next) => {
+        const [, locale, file] =
+          req.url?.match(/^\/([a-z-]+)\/([a-z.]+)$/) ?? [];
+        if (!locales.includes(locale) || !files.includes(file)) {
+          next();
+          return;
+        }
+        res.setHeader('Content-Type', 'application/json');
+        res.end(readDataFile(locale, file));
+      });
+    },
+    generateBundle() {
+      for (const locale of locales) {
+        for (const file of files) {
+          this.emitFile({
+            type: 'asset',
+            fileName: `${urlPath.substring(1)}/${locale}/${file}`,
+            source: readDataFile(locale, file),
+          });
+        }
+      }
+    },
+  };
+}
 
 export default defineConfig({
   appType: 'mpa',
@@ -53,6 +95,7 @@ export default defineConfig({
         });
       },
     },
+    selfHostedEmojibaseData(),
     react(),
     tsconfigPaths(),
   ],

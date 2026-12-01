@@ -22,6 +22,7 @@ import {
   ScreenshotJobReturnData,
   getScreenshots,
 } from './screenshot';
+import { resolveMarkerIcon } from './markerIcon';
 import { getFile, getOptionsForSurvey } from './survey';
 
 const fonts = {
@@ -119,6 +120,12 @@ function prepareMapAnswers(
               ),
           ),
         );
+        const question =
+          page.sections.find(
+            (section): section is SurveyMapQuestion =>
+              section.id === entry.sectionId,
+          ) ?? findFollowUpMapQuestion(page.sections, entry.sectionId);
+        const markerIcon = resolveMarkerIcon(question, survey.theme);
         return {
           ...jobData,
           answers: [
@@ -128,11 +135,8 @@ function prepareMapAnswers(
               index,
               feature: answer.geometry,
               visibleLayerIds: answer.mapLayers ?? page.sidebar.mapLayers,
-              question:
-                page.sections.find(
-                  (section): section is SurveyMapQuestion =>
-                    section.id === entry.sectionId,
-                ) ?? findFollowUpMapQuestion(page.sections, entry.sectionId),
+              question,
+              markerIcon,
             })),
           ],
         };

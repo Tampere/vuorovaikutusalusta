@@ -1,6 +1,10 @@
 import { useSurveyMap } from '@src/stores/SurveyMapContext';
 import { useToasts } from '@src/stores/ToastContext';
 import { useTranslations } from '@src/stores/TranslationContext';
+import {
+  getMarkerIconThemeColors,
+  getPointMarkerSvg,
+} from '@src/utils/markerIcon';
 import { useOskari } from '@src/utils/useOskari';
 import { Feature, Geometry } from 'geojson';
 import { FeatureStyle, MarkerStyle } from 'oskari-rpc';
@@ -14,6 +18,8 @@ interface Props {
   features?: Feature[];
   onFeatureClick?: (feature: Feature) => void;
   selectedAnswer?: AnswerSelection;
+  /** Palette of the survey theme, used for colouring single-colour marker icons */
+  themePalette?: Parameters<typeof getMarkerIconThemeColors>[0];
 }
 
 export default function OskariMap({
@@ -22,6 +28,7 @@ export default function OskariMap({
   features,
   onFeatureClick,
   selectedAnswer,
+  themePalette,
 }: Props) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const {
@@ -68,8 +75,8 @@ export default function OskariMap({
       feature.geometry.type === 'Polygon'
         ? 'area'
         : feature.geometry.type === 'LineString'
-        ? 'line'
-        : 'point';
+          ? 'line'
+          : 'point';
     const question = feature.properties.question;
 
     // Use default style for points
@@ -87,8 +94,8 @@ export default function OskariMap({
     const fillColor = parsedStrokeColor
       ? `rgba(${parsedStrokeColor.values.join(',')}, 0.3)`
       : isPrimaryStyle
-      ? defaultFeatureStyles[0].fill.color
-      : defaultFeatureStyles[1].fill.color;
+        ? defaultFeatureStyles[0].fill.color
+        : defaultFeatureStyles[1].fill.color;
     return {
       stroke: {
         color:
@@ -100,8 +107,8 @@ export default function OskariMap({
           style.strokeStyle === 'dashed'
             ? [30, 10]
             : style.strokeStyle === 'dotted'
-            ? [0, 14]
-            : null,
+              ? [0, 14]
+              : null,
         lineCap: style.strokeStyle === 'dashed' ? 'butt' : 'round',
       },
       fill: {
@@ -130,8 +137,10 @@ export default function OskariMap({
     isPrimaryStyle: boolean,
     withMessage: boolean = true,
   ): MarkerStyle {
-    const customIcon: string =
-      feature.properties.question?.featureStyles?.point?.markerIcon;
+    const customIcon = getPointMarkerSvg(
+      feature.properties.question?.featureStyles?.point,
+      getMarkerIconThemeColors(themePalette),
+    );
 
     const style = {
       shape: customIcon ?? (isPrimaryStyle ? 5 : 2),
