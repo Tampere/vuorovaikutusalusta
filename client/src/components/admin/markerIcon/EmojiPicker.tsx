@@ -92,6 +92,8 @@ export function EmojiPicker({ onSelect }: Props) {
                 size="small"
                 aria-label={emoji.label}
                 sx={{
+                  width: '100%',
+                  borderRadius: 1,
                   color: 'text.primary',
                   '&[data-active]': { backgroundColor: 'action.hover' },
                 }}
@@ -99,8 +101,19 @@ export function EmojiPicker({ onSelect }: Props) {
                 {emoji.emoji}
               </IconButton>
             ),
-            Row: ({ children, ...props }) => (
-              <Box {...props} sx={{ marginInline: '0.5rem' }}>
+            // Frimousse lays rows out with flex and fixed-size emojis - use a grid
+            // with equal columns instead, so that the rows fill the picker width
+            Row: ({ children, style, ...props }) => (
+              <Box
+                {...props}
+                style={{
+                  ...style,
+                  display: 'grid',
+                  gridTemplateColumns:
+                    'repeat(var(--frimousse-list-columns), minmax(0, 1fr))',
+                }}
+                sx={{ marginInline: '0.5rem' }}
+              >
                 {children}
               </Box>
             ),
