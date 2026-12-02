@@ -94,16 +94,20 @@ export function configureAuth(app: Express) {
 }
 
 /**
+ * Local dev user used when actual auth is not enabled
+ */
+export const mockUser: Express.User = {
+  id: '12345-67890-abcde-fghij1',
+  fullName: 'Teemu Konsultti',
+  email: 'teemu.testaaja@testi.com',
+  roles: ['TRE_FIILIS_ADMINS'],
+};
+
+/**
  * Injects mock user to request when actual auth is not enabled
  */
 export function configureMockAuth(app: Express) {
-  // Create a mock user & persist it in the database
-  const mockUser: Express.User = {
-    id: '12345-67890-abcde-fghij1',
-    fullName: 'Teemu Konsultti',
-    email: 'teemu.testaaja@testi.com',
-    roles: ['TRE_FIILIS_ADMINS'],
-  };
+  // Persist the mock user in the database
   upsertUser(mockUser);
 
   // Inject the mock user to each request
