@@ -10,6 +10,7 @@ import { indexToAlpha } from '@src/utils';
 import { readFileSync, rmSync } from 'fs';
 import moment from 'moment';
 import { ogr2ogr } from 'ogr2ogr';
+import pgPromise from 'pg-promise';
 import { getAvailableMapLayers } from './map';
 import { getSurvey } from './survey';
 
@@ -128,7 +129,7 @@ interface TypeDetails {
   predecessorSection?: number;
 }
 
-interface SubmissionPersonalInfo {
+export interface SubmissionPersonalInfo {
   submissionId: string;
   name: string | null;
   email: string | null;
@@ -153,14 +154,14 @@ interface SubmissionPersonalInfo {
 /**
  * Interface for section header
  */
-interface SectionHeader {
+export interface SectionHeader {
   optionId: number;
   optionIndex: number;
   text: LocalizedText;
   sectionId: number;
   title: LocalizedText;
   type: string;
-  details: JSON;
+  details: AnswerEntry['details'];
   parentSection: number;
   predecessorSection: number;
   groupName: LocalizedText;
@@ -479,8 +480,11 @@ export async function getCSVFile(
 }
 
 /** Get decrypted personal info question answers entries for the given survey id */
-export async function getPersonalInfosForSurvey(surveyId: number) {
-  return getDb().manyOrNone<SubmissionPersonalInfo>(
+export async function getPersonalInfosForSurvey(
+  surveyId: number,
+  tx?: pgPromise.ITask<{}>,
+) {
+  return (tx || getDb()).manyOrNone<SubmissionPersonalInfo>(
     `
     SELECT
       pi.submission_id AS "submissionId",
@@ -652,8 +656,11 @@ function attachmentEntriesToFiles(rows: FileEntry[]) {
  * @param surveyId
  * @returns
  */
-async function getAnswerDBEntries(surveyId: number): Promise<AnswerEntry[]> {
-  const rows = (await getDb().manyOrNone(
+export async function getAnswerDBEntries(
+  surveyId: number,
+  tx?: pgPromise.ITask<{}>,
+): Promise<AnswerEntry[]> {
+  const rows = (await (tx || getDb()).manyOrNone(
     `
     SELECT
       ae.submission_id,
@@ -738,8 +745,11 @@ async function getGeometryDBEntries(surveyId: number): Promise<AnswerEntry[]> {
  * @param surveyId
  * @returns
  */
-async function getSectionHeaders(surveyId: number) {
-  const res = await getDb().manyOrNone<
+export async function getSectionHeaders(
+  surveyId: number,
+  tx?: pgPromise.ITask<{}>,
+) {
+  const res = await (tx || getDb()).manyOrNone<
     SectionHeader & { questionOrderIndex: number }
   >(
     `
@@ -810,7 +820,7 @@ async function getSectionHeaders(surveyId: number) {
  * @param optionIndex
  * @returns
  */
-function getHeaderKey(
+export function getHeaderKey(
   pageIndex: number,
   sectionIndex: number,
   groupIndex?: number,
@@ -830,7 +840,7 @@ function getHeaderKey(
   return key;
 }
 
-function getSectionDetailsForHeader(section, predecessorIndexes) {
+export function getSectionDetailsForHeader(section, predecessorIndexes) {
   if (section.predecessorSection) {
     const [pageIndex, _sectionIndex] =
       predecessorIndexes[section.predecessorSection].split('-');
@@ -1014,7 +1024,7 @@ function createCSVHeaders(sectionMetadata: SectionHeader[]) {
  * @param sectionMetadata
  * @returns
  */
-function createCSVSubmissions(
+export function createCSVSubmissions(
   answerEntries: AnswerEntry[],
   sectionMetadata: SectionHeader[],
 ) {

@@ -4,8 +4,10 @@
     "surveyAnswerExport": "Export survey response data",
     "chooseFileFormat": "Choose files to export",
     "download": "Download",
-    "errorDownloadingCSV": "Failed to export CSV -file",
-    "errorDownloadingGPKG": "Failed to export GeoPackage -file",
+    "answers": "Responses",
+    "errorDownloadingCSV": "Failed to export CSV file",
+    "errorDownloadingExcel": "Failed to export Excel file",
+    "errorDownloadingGPKG": "Failed to export GeoPackage file",
     "attachments": "Survey response data attachments",
     "personalInfo": "Include personal information"
   },

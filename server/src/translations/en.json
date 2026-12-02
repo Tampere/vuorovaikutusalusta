@@ -15,11 +15,32 @@
   "attachments": "Attachments",
   "fi": "finnish",
   "en": "english",
+  "responseLanguage": "Response language",
+  "sheetName": "Responses (detailed)",
+  "compactSheetName": "Responses (compact)",
+  "followUpLabel": "Follow-up",
+  "customAnswerLabel": "something else, what?",
+  "questionTypes": {
+    "radio": "Single choice question",
+    "checkbox": "Multiple choice question",
+    "grouped-checkbox": "Grouped checkbox question",
+    "categorized-checkbox": "Categorized checkbox question",
+    "numeric": "Numeric question",
+    "slider": "Slider question",
+    "free-text": "Free text question",
+    "sorting": "Sorting question",
+    "matrix": "Likert scale question",
+    "multi-matrix": "Multiple choice likert scale question"
+  },
   "PersonalInfo": {
     "label": "Personal Information",
     "name": "Name",
     "email": "Email address",
     "phone": "Phone number",
-    "address": "Address"
+    "address": "Address",
+    "exportName": "Respondent name",
+    "exportEmail": "Respondent email",
+    "exportPhone": "Respondent phone number",
+    "exportAddress": "Respondent address"
   }
 }

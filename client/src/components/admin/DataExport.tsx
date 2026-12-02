@@ -6,6 +6,8 @@ import {
   DialogContent,
   DialogTitle,
   FormControlLabel,
+  Radio,
+  RadioGroup,
   Typography,
 } from '@mui/material';
 import { useToasts } from '@src/stores/ToastContext';
@@ -29,6 +31,7 @@ export default function DataExport({ surveyId }: Props) {
     attachments: false,
   });
   const [includePersonalInfo, setIncludePersonalInfo] = useState(false);
+  const [answerFormat, setAnswerFormat] = useState('xlsx');
   const { tr } = useTranslations();
   const { showToast } = useToasts();
 
@@ -51,6 +54,31 @@ export default function DataExport({ surveyId }: Props) {
       link.href = URL.createObjectURL(textBlob);
       link.target = '_blank';
       link.download = 'data.csv';
+      link.click();
+    } catch (err) {
+      showToast({
+        severity: 'error',
+        message: err.message,
+      });
+    }
+  }
+
+  async function exportExcel() {
+    try {
+      const res = await fetch(
+        `/api/answers/${surveyId}/file-export/excel?withPersonalInfo=${includePersonalInfo}`,
+        {
+          method: 'GET',
+        },
+      );
+
+      if (!res.ok) {
+        throw new Error(tr.DataExport.errorDownloadingExcel);
+      }
+
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(await res.blob());
+      link.download = 'data.xlsx';
       link.click();
     } catch (err) {
       showToast({
@@ -132,7 +160,7 @@ export default function DataExport({ surveyId }: Props) {
         <DialogContent style={{ display: 'flex', flexDirection: 'column' }}>
           <Typography> {tr.DataExport.chooseFileFormat} </Typography>
           <FormControlLabel
-            label="CSV"
+            label={tr.DataExport.answers}
             control={
               <Checkbox
                 checked={selectedFileFormats.csv}
@@ -166,6 +194,26 @@ export default function DataExport({ surveyId }: Props) {
                 />
               }
             />
+          )}
+          {selectedFileFormats.csv && (
+            <RadioGroup
+              sx={{ marginLeft: '8px' }}
+              value={answerFormat}
+              onChange={(event) => setAnswerFormat(event.target.value)}
+            >
+              {['xlsx', 'csv'].map((format) => (
+                <FormControlLabel
+                  key={format}
+                  value={format}
+                  sx={{
+                    height: '26px',
+                    '& .MuiFormControlLabel-label': { fontSize: '14px' },
+                  }}
+                  label={format}
+                  control={<Radio size="small" />}
+                />
+              ))}
+            </RadioGroup>
           )}
           <FormControlLabel
             label="Geopackage"
@@ -203,7 +251,9 @@ export default function DataExport({ surveyId }: Props) {
           <Button
             onClick={() => {
               setDisplayDialog(false);
-              selectedFileFormats.csv && exportCSV();
+              if (selectedFileFormats.csv) {
+                answerFormat === 'xlsx' ? exportExcel() : exportCSV();
+              }
               selectedFileFormats.geopackage && exportGeoPackage();
               selectedFileFormats.attachments && exportAttachments();
             }}

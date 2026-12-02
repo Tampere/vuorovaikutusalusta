@@ -79,6 +79,14 @@ export function getDb() {
 }
 
 /**
+ * Transaction mode for reading multiple queries from one consistent snapshot
+ */
+export const snapshotTxMode = new PgPromise.txMode.TransactionMode({
+  tiLevel: PgPromise.txMode.isolationLevel.repeatableRead,
+  readOnly: true,
+});
+
+/**
  * Gets a column set for making batch queries easier.
  * @param columns Column names
  * @param tableName Table name

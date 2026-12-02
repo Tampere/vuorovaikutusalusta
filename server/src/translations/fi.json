@@ -15,11 +15,32 @@
   "attachments": "Liitteet",
   "fi": "suomi",
   "en": "englanti",
+  "responseLanguage": "Vastauskieli",
+  "sheetName": "Vastaukset (laaja)",
+  "compactSheetName": "Vastaukset (tiivis)",
+  "followUpLabel": "Jatkokysymys",
+  "customAnswerLabel": "joku muu mikä?",
+  "questionTypes": {
+    "radio": "Valintakysymys",
+    "checkbox": "Monivalintakysymys",
+    "grouped-checkbox": "Ryhmitetty monivalintakysymys",
+    "categorized-checkbox": "Luokiteltu monivalintakysymys",
+    "numeric": "Numeerinen kysymys",
+    "slider": "Liukukytkinkysymys",
+    "free-text": "Vapaatekstikysymys",
+    "sorting": "Järjestyskysymys",
+    "matrix": "Likert-kysymys",
+    "multi-matrix": "Monivalinta-likert-kysymys"
+  },
   "PersonalInfo": {
     "label": "Vastaajan tiedot",
     "name": "Nimi",
     "email": "Sähköpostiosoite",
     "phone": "Puhelinnumero",
-    "address": "Osoite"
+    "address": "Osoite",
+    "exportName": "Vastaajan nimi",
+    "exportEmail": "Vastaajan sähköposti",
+    "exportPhone": "Vastaajan puhelinnumero",
+    "exportAddress": "Vastaajan osoite"
   }
 }
