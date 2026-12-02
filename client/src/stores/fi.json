@@ -400,7 +400,28 @@
   "MarkerIconSelect": {
     "icon": "Ikoni",
     "selectIcon": "Valitse ikoni",
-    "errorFetchingIcons": "Ikonien haussa tapahtui virhe. Yritä myöhemmin uudelleen."
+    "errorFetchingIcons": "Ikonien haussa tapahtui virhe. Yritä myöhemmin uudelleen.",
+    "noIcon": "Ei ikonia (oletusmerkki)",
+    "emojiTab": "Emoji",
+    "tredsTab": "Tampere-ikonit",
+    "appTab": "Sovelluksen ikonit",
+    "searchIcons": "Hae ikoneita…",
+    "noIconsFound": "Hakuehtoja vastaavia ikoneita ei löytynyt",
+    "noAppIcons": "Sovelluksen ikoneita ei ole saatavilla",
+    "iconColor": "Ikonin väri",
+    "colors": {
+      "black": "Musta",
+      "blue": "Sininen",
+      "red": "Punainen",
+      "green": "Vihreä",
+      "violet": "Violetti"
+    }
+  },
+  "EmojiPicker": {
+    "loading": "Ladataan…",
+    "empty": "Emojeita ei löytynyt",
+    "selectEmoji": "Valitse emoji…",
+    "search": "Hae…"
   },
   "StrokeStyleSelect": {
     "strokeStyle": "Viivan tyyli",

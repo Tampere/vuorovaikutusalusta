@@ -164,17 +164,15 @@ export default function AnswerMap({
   }, [selectedQuestion, survey]);
 
   return (
-    <>
-      <OskariMap
-        url={survey.mapUrl}
-        layers={layers}
-        features={features}
-        onFeatureClick={(feature) => {
-          const { submissionId, question, index } = feature.properties;
-          onAnswerClick({ submissionId, questionId: question.id, index });
-        }}
-        selectedAnswer={selectedAnswer}
-      />
-    </>
+    <OskariMap
+      url={survey.mapUrl}
+      layers={layers}
+      features={features}
+      onFeatureClick={(feature) => {
+        const { submissionId, question, index } = feature.properties;
+        onAnswerClick({ submissionId, questionId: question.id, index });
+      }}
+      selectedAnswer={selectedAnswer}
+    />
   );
 }

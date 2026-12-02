@@ -15,6 +15,7 @@ import React, {
   useReducer,
   useRef,
 } from 'react';
+import { getPointMarkerSvg } from '@src/utils/markerIcon';
 import { useTranslations } from './TranslationContext';
 
 interface State {
@@ -174,8 +175,8 @@ function getFeatureStyle(
         style.strokeStyle === 'dashed'
           ? [30, 10]
           : style.strokeStyle === 'dotted'
-          ? [0, 14]
-          : null,
+            ? [0, 14]
+            : null,
       lineCap: style.strokeStyle === 'dashed' ? 'butt' : 'round',
     },
     fill: {
@@ -363,15 +364,15 @@ export function useSurveyMap() {
           ] as any,
         );
       } else {
-        const isCustomIcon =
-          !!feature.properties.question.featureStyles?.point?.markerIcon;
+        const markerIcon = getPointMarkerSvg(
+          feature.properties.question.featureStyles?.point,
+        );
+        const isCustomIcon = !!markerIcon;
         state.rpcChannel.postRequest('MapModulePlugin.AddMarkerRequest', [
           {
             x: (feature.geometry as any).coordinates[0],
             y: (feature.geometry as any).coordinates[1],
-            shape: isCustomIcon
-              ? feature.properties.question.featureStyles?.point?.markerIcon
-              : 0,
+            shape: isCustomIcon ? markerIcon : 0,
             offsetX: 0,
             offsetY: 0,
             size:
@@ -497,10 +498,10 @@ export function useSurveyMap() {
         type === 'point'
           ? 'Point'
           : type === 'line'
-          ? 'LineString'
-          : type === 'area'
-          ? 'Polygon'
-          : null,
+            ? 'LineString'
+            : type === 'area'
+              ? 'Polygon'
+              : null,
         {
           allowMultipleDrawing: false,
           style: {

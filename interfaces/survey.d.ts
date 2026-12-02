@@ -220,6 +220,14 @@ export interface SurveyMapQuestion extends CommonSurveyPageQuestion {
        * Marker icon in SVG format
        */
       markerIcon: string;
+      /**
+       * Where the marker icon was picked from (undefined for legacy app icons)
+       */
+      markerIconSource?: MarkerIconSource;
+      /**
+       * Colour of single-colour (TREDS) icons
+       */
+      markerIconColor?: MarkerIconColor;
     };
     line: { strokeStyle: FeatureStrokeStyle; strokeColor: string };
     area: {
@@ -818,6 +826,35 @@ export interface MapMarkerIcon {
   id: number;
   name: string;
   svg: string;
+}
+
+/**
+ * Source of a marker icon:
+ * - emoji: emoji rendered as SVG text
+ * - treds: single-colour icon from the Tampere design system (fill="currentColor")
+ * - app: icon from the application.map_marker_icon table
+ */
+export type MarkerIconSource = 'emoji' | 'treds' | 'app';
+
+/**
+ * Colour of single-colour (TREDS) marker icons. The hex values are defined in
+ * client/src/utils/markerIcon.ts and server/src/application/markerIcon.ts.
+ */
+export type MarkerIconColor = 'black' | 'blue' | 'red' | 'green' | 'violet';
+
+/**
+ * Marker icon selection, independent of the question type using it
+ */
+export interface MarkerIconValue {
+  /**
+   * Icon in SVG format, null if no icon is selected
+   */
+  svg: string | null;
+  source?: MarkerIconSource;
+  /**
+   * Only meaningful for TREDS icons
+   */
+  color?: MarkerIconColor;
 }
 
 /**

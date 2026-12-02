@@ -29,6 +29,8 @@ export interface ScreenshotJobData {
     feature: GeoJSONWithCRS<Feature<Point | LineString | Polygon>>;
     visibleLayerIds: number[];
     question: SurveyMapQuestion;
+    /** Resolved marker icon SVG for point answers, null for the default marker */
+    markerIcon: string | null;
   }[];
 }
 
@@ -117,7 +119,7 @@ async function generateScreenshots({
   for (const answer of answers) {
     // Prepare the window for the next screenshot
     await page.evaluate(
-      ({ visibleLayerIds, feature, featureStyle, question }) => {
+      ({ visibleLayerIds, feature, featureStyle, markerIcon }) => {
         const sandbox = Oskari.getSandbox();
 
         sandbox
@@ -143,10 +145,10 @@ async function generateScreenshots({
             {
               x: feature.geometry.coordinates[0],
               y: feature.geometry.coordinates[1],
-              shape: question.featureStyles?.point?.markerIcon ?? 0,
+              shape: markerIcon ?? 0,
               offsetX: 0,
               offsetY: 0,
-              size: question.featureStyles?.point?.markerIcon ? 64 : 12,
+              size: markerIcon ? 64 : 12,
             },
           ]);
           sandbox.postRequestByName('MapMoveRequest', [
@@ -179,7 +181,7 @@ async function generateScreenshots({
               : 'area',
           answer.question,
         ),
-        question: answer.question as any,
+        markerIcon: answer.markerIcon,
       },
     );
     try {

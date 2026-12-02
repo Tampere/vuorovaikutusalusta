@@ -10,10 +10,14 @@ import {
   FormLabel,
 } from '@mui/material';
 import { useTranslations } from '@src/stores/TranslationContext';
+import {
+  markerIconValueToPointStyle,
+  pointStyleToMarkerIconValue,
+} from '@src/utils/markerIcon';
 import React, { useState } from 'react';
 import AddSurveySectionActions from './AddSurveySectionActions';
 import EditMapSubQuestions from './EditMapSubQuestions';
-import MarkerIconSelect from './MarkerIconSelect';
+import MarkerIconSelector from './markerIcon/MarkerIconSelector';
 import StrokeColorSelect from './StrokeColorSelect';
 import StrokeStyleSelect from './StrokeStyleSelect';
 
@@ -79,16 +83,14 @@ export default function EditMapQuestion({
             }
           />
           {section.selectionTypes?.includes('point') && (
-            <MarkerIconSelect
-              value={section.featureStyles?.point?.markerIcon}
+            <MarkerIconSelector
+              value={pointStyleToMarkerIconValue(section.featureStyles?.point)}
               onChange={(icon) => {
                 onChange({
                   ...section,
                   featureStyles: {
                     ...section.featureStyles,
-                    point: {
-                      markerIcon: icon,
-                    },
+                    point: markerIconValueToPointStyle(icon),
                   },
                 });
               }}

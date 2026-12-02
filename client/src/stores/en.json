@@ -400,7 +400,28 @@
   "MarkerIconSelect": {
     "icon": "Icon",
     "selectIcon": "Select an icon",
-    "errorFetchingIcons": "Error while accessing icons. Please try again later."
+    "errorFetchingIcons": "Error while accessing icons. Please try again later.",
+    "noIcon": "No icon (default marker)",
+    "emojiTab": "Emoji",
+    "tredsTab": "Tampere icons",
+    "appTab": "Application icons",
+    "searchIcons": "Search icons…",
+    "noIconsFound": "No icons match the search",
+    "noAppIcons": "No application icons available",
+    "iconColor": "Icon color",
+    "colors": {
+      "black": "Black",
+      "blue": "Blue",
+      "red": "Red",
+      "green": "Green",
+      "violet": "Violet"
+    }
+  },
+  "EmojiPicker": {
+    "loading": "Loading…",
+    "empty": "No emojis found",
+    "selectEmoji": "Select an emoji…",
+    "search": "Search…"
   },
   "StrokeStyleSelect": {
     "strokeStyle": "Stroke style",

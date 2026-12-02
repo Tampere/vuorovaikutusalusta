@@ -54,7 +54,8 @@ RUN apk update && apk add \
   freetype \
   harfbuzz \
   ca-certificates \
-  ttf-freefont
+  ttf-freefont \
+  font-noto-emoji
 
 WORKDIR ${APPDIR}
 
