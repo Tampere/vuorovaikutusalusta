@@ -409,8 +409,13 @@
     "noIconsFound": "Hakuehtoja vastaavia ikoneita ei löytynyt",
     "noAppIcons": "Sovelluksen ikoneita ei ole saatavilla",
     "iconColor": "Ikonin väri",
-    "primaryColor": "Teeman pääväri",
-    "secondaryColor": "Teeman toissijainen väri"
+    "colors": {
+      "black": "Musta",
+      "blue": "Sininen",
+      "red": "Punainen",
+      "green": "Vihreä",
+      "violet": "Violetti"
+    }
   },
   "EmojiPicker": {
     "loading": "Ladataan…",

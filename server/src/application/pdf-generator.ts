@@ -125,7 +125,7 @@ function prepareMapAnswers(
             (section): section is SurveyMapQuestion =>
               section.id === entry.sectionId,
           ) ?? findFollowUpMapQuestion(page.sections, entry.sectionId);
-        const markerIcon = resolveMarkerIcon(question, survey.theme);
+        const markerIcon = resolveMarkerIcon(question);
         return {
           ...jobData,
           answers: [

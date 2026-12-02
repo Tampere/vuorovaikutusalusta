@@ -9,14 +9,12 @@ import {
   FormGroup,
   FormLabel,
 } from '@mui/material';
-import { useSurvey } from '@src/stores/SurveyContext';
 import { useTranslations } from '@src/stores/TranslationContext';
 import {
-  getMarkerIconThemeColors,
   markerIconValueToPointStyle,
   pointStyleToMarkerIconValue,
 } from '@src/utils/markerIcon';
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import AddSurveySectionActions from './AddSurveySectionActions';
 import EditMapSubQuestions from './EditMapSubQuestions';
 import MarkerIconSelector from './markerIcon/MarkerIconSelector';
@@ -37,15 +35,6 @@ export default function EditMapQuestion({
   const [expandedSection, setExpandedSection] = useState<number>(null);
 
   const { tr } = useTranslations();
-  const { activeSurvey } = useSurvey();
-
-  const themePalette = (
-    activeSurvey?.theme?.data as { palette?: Record<string, any> }
-  )?.palette;
-  const markerIconThemeColors = useMemo(
-    () => getMarkerIconThemeColors(themePalette),
-    [themePalette],
-  );
 
   function toggleSelectionType(type: MapQuestionSelectionType) {
     const selectionTypes = !section.selectionTypes?.includes(type)
@@ -96,7 +85,6 @@ export default function EditMapQuestion({
           {section.selectionTypes?.includes('point') && (
             <MarkerIconSelector
               value={pointStyleToMarkerIconValue(section.featureStyles?.point)}
-              themeColors={markerIconThemeColors}
               onChange={(icon) => {
                 onChange({
                   ...section,

@@ -1,59 +1,49 @@
 import { MarkerIconColor, MarkerIconValue } from '@interfaces/survey';
 
 /**
- * Concrete colours of the survey theme used for single-colour marker icons
+ * Colours available for single-colour (TREDS) marker icons, in display order.
+ * The colour key is stored with the icon, so changing a value here recolours existing markers.
+ * Keep in sync with server/src/application/markerIcon.ts.
  */
-export interface MarkerIconThemeColors {
-  primary: string;
-  secondary: string;
-}
-
-/**
- * Minimal palette shape shared by MUI themes and stored survey theme data
- */
-interface PaletteLike {
-  primary?: { main?: string };
-  secondary?: { main?: string };
-}
-
-/**
- * Same colours as the default survey theme (see themes/survey.ts)
- */
-export const defaultMarkerIconThemeColors: MarkerIconThemeColors = {
-  primary: '#135b9a',
-  secondary: '#abc872',
+export const markerIconColors: Record<MarkerIconColor, string> = {
+  black: '#000000',
+  blue: '#0074A4',
+  red: '#AD3963',
+  green: '#418154',
+  violet: '#7361A2',
 };
 
+export const markerIconColorKeys = Object.keys(
+  markerIconColors,
+) as MarkerIconColor[];
+
+export const defaultMarkerIconColor: MarkerIconColor = 'black';
+
 /**
- * Picks the primary and secondary colours from a theme palette, falling back to the default survey theme
- * @param palette MUI theme palette or survey theme data palette
+ * Returns the hex value of a marker icon colour. Unknown keys fall back to the default colour.
+ * @param color Marker icon colour key
  */
-export function getMarkerIconThemeColors(
-  palette?: PaletteLike | null,
-): MarkerIconThemeColors {
-  return {
-    primary: palette?.primary?.main ?? defaultMarkerIconThemeColors.primary,
-    secondary:
-      palette?.secondary?.main ?? defaultMarkerIconThemeColors.secondary,
-  };
+export function getMarkerIconColorValue(color: string | null | undefined) {
+  return (
+    markerIconColors[color as MarkerIconColor] ??
+    markerIconColors[defaultMarkerIconColor]
+  );
 }
 
 /**
- * Replaces `currentColor` in a single-colour SVG icon with the selected theme colour.
+ * Replaces `currentColor` in a single-colour SVG icon with the selected colour.
  * SVGs without `currentColor` (emojis, app icons) are returned unchanged.
  * @param svg Icon SVG
- * @param color Selected theme colour key, defaults to primary
- * @param themeColors Colours of the survey theme
+ * @param color Selected colour key, defaults to black
  */
 export function resolveMarkerIconSvg(
   svg: string | null | undefined,
   color: MarkerIconColor | null | undefined,
-  themeColors: MarkerIconThemeColors = defaultMarkerIconThemeColors,
 ) {
   if (!svg) {
     return svg ?? null;
   }
-  return svg.replace(/currentColor/g, themeColors[color ?? 'primary']);
+  return svg.replace(/currentColor/g, getMarkerIconColorValue(color));
 }
 
 /**
@@ -114,7 +104,7 @@ export function markerIconValueToPointStyle(value: MarkerIconValue) {
     ...(value.svg && value.source && { markerIconSource: value.source }),
     ...(value.svg &&
       value.source === 'treds' && {
-        markerIconColor: value.color ?? 'primary',
+        markerIconColor: value.color ?? defaultMarkerIconColor,
       }),
   };
 }
@@ -122,7 +112,6 @@ export function markerIconValueToPointStyle(value: MarkerIconValue) {
 /**
  * Resolves the SVG to send to a map for a map question's point style
  * @param point Point feature style of a map question
- * @param themeColors Colours of the survey theme
  */
 export function getPointMarkerSvg(
   point:
@@ -132,11 +121,6 @@ export function getPointMarkerSvg(
       }
     | null
     | undefined,
-  themeColors?: MarkerIconThemeColors,
 ) {
-  return resolveMarkerIconSvg(
-    point?.markerIcon,
-    point?.markerIconColor,
-    themeColors,
-  );
+  return resolveMarkerIconSvg(point?.markerIcon, point?.markerIconColor);
 }

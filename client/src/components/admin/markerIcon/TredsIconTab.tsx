@@ -10,7 +10,8 @@ import {
 } from '@mui/material';
 import { useTranslations } from '@src/stores/TranslationContext';
 import {
-  MarkerIconThemeColors,
+  markerIconColorKeys,
+  markerIconColors,
   resolveMarkerIconSvg,
 } from '@src/utils/markerIcon';
 import React, { useMemo, useState } from 'react';
@@ -20,18 +21,16 @@ import { tredsIcons } from './tredsIcons.generated';
 interface Props {
   selectedSvg: string | null;
   color: MarkerIconColor;
-  themeColors: MarkerIconThemeColors;
   onColorChange: (color: MarkerIconColor) => void;
   onSelect: (svg: string) => void;
 }
 
 /**
- * Single-colour icons from the Tampere design system (TREDS), coloured with a survey theme colour
+ * Single-colour icons from the Tampere design system (TREDS), with a selectable colour
  */
 export function TredsIconTab({
   selectedSvg,
   color,
-  themeColors,
   onColorChange,
   onSelect,
 }: Props) {
@@ -46,14 +45,14 @@ export function TredsIconTab({
         key: icon.name,
         label: icon.name,
         svg: icon.svg,
-        previewSvg: resolveMarkerIconSvg(icon.svg, color, themeColors),
+        previewSvg: resolveMarkerIconSvg(icon.svg, color),
       }));
-  }, [search, color, themeColors]);
+  }, [search, color]);
 
-  const colorOptions: { key: MarkerIconColor; label: string }[] = [
-    { key: 'primary', label: tr.MarkerIconSelect.primaryColor },
-    { key: 'secondary', label: tr.MarkerIconSelect.secondaryColor },
-  ];
+  const colorOptions = markerIconColorKeys.map((key) => ({
+    key,
+    label: tr.MarkerIconSelect.colors[key],
+  }));
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -73,7 +72,9 @@ export function TredsIconTab({
           },
         }}
       />
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Box
+        sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}
+      >
         <Typography variant="body2" id="treds-icon-color-label">
           {tr.MarkerIconSelect.iconColor}
         </Typography>
@@ -101,7 +102,7 @@ export function TredsIconTab({
                   height: '1.25rem',
                   borderRadius: '50%',
                   border: '1px solid rgba(0,0,0,0.3)',
-                  backgroundColor: themeColors[option.key],
+                  backgroundColor: markerIconColors[option.key],
                 }}
               />
             </ToggleButton>

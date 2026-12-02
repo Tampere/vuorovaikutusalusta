@@ -16,9 +16,8 @@ import {
 } from '@mui/material';
 import { useTranslations } from '@src/stores/TranslationContext';
 import {
-  defaultMarkerIconThemeColors,
+  defaultMarkerIconColor,
   emojiToSvg,
-  MarkerIconThemeColors,
   resolveMarkerIconSvg,
   svgToDataUrl,
 } from '@src/utils/markerIcon';
@@ -30,8 +29,6 @@ import { TredsIconTab } from './TredsIconTab';
 interface Props {
   value: MarkerIconValue;
   onChange: (value: MarkerIconValue) => void;
-  /** Colours of the survey theme, used for single-colour (TREDS) icons */
-  themeColors?: MarkerIconThemeColors;
   label?: string;
 }
 
@@ -49,28 +46,23 @@ function getInitialTab(value: MarkerIconValue): MarkerIconSource {
  * Marker icon selector with emoji, TREDS and application icon tabs.
  * Independent of the question type, so it can be used by any question that needs an icon.
  */
-export default function MarkerIconSelector({
-  value,
-  onChange,
-  themeColors = defaultMarkerIconThemeColors,
-  label,
-}: Props) {
+export default function MarkerIconSelector({ value, onChange, label }: Props) {
   const { tr } = useTranslations();
   const labelId = useId();
   const anchorRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [tab, setTab] = useState<MarkerIconSource>(getInitialTab(value));
   const [tredsColor, setTredsColor] = useState<MarkerIconColor>(
-    value?.color ?? 'primary',
+    value?.color ?? defaultMarkerIconColor,
   );
 
   const svg = value?.svg ?? null;
-  const previewSvg = resolveMarkerIconSvg(svg, value?.color, themeColors);
+  const previewSvg = resolveMarkerIconSvg(svg, value?.color);
   const labelText = label ?? tr.MarkerIconSelect.icon;
 
   function open() {
     setTab(getInitialTab(value));
-    setTredsColor(value?.color ?? 'primary');
+    setTredsColor(value?.color ?? defaultMarkerIconColor);
     setIsOpen(true);
   }
 
@@ -144,7 +136,6 @@ export default function MarkerIconSelector({
               <TredsIconTab
                 selectedSvg={value?.source === 'treds' ? svg : null}
                 color={tredsColor}
-                themeColors={themeColors}
                 onColorChange={(color) => {
                   setTredsColor(color);
                   // Recolour the already selected TREDS icon

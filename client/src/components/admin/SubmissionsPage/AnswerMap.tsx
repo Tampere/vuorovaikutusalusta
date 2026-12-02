@@ -173,9 +173,6 @@ export default function AnswerMap({
         onAnswerClick({ submissionId, questionId: question.id, index });
       }}
       selectedAnswer={selectedAnswer}
-      themePalette={
-        (survey.theme?.data as { palette?: Record<string, any> })?.palette
-      }
     />
   );
 }

@@ -225,7 +225,7 @@ export interface SurveyMapQuestion extends CommonSurveyPageQuestion {
        */
       markerIconSource?: MarkerIconSource;
       /**
-       * Survey theme colour used for single-colour (TREDS) icons
+       * Colour of single-colour (TREDS) icons
        */
       markerIconColor?: MarkerIconColor;
     };
@@ -837,9 +837,10 @@ export interface MapMarkerIcon {
 export type MarkerIconSource = 'emoji' | 'treds' | 'app';
 
 /**
- * Survey theme palette colour used to colour single-colour marker icons
+ * Colour of single-colour (TREDS) marker icons. The hex values are defined in
+ * client/src/utils/markerIcon.ts and server/src/application/markerIcon.ts.
  */
-export type MarkerIconColor = 'primary' | 'secondary';
+export type MarkerIconColor = 'black' | 'blue' | 'red' | 'green' | 'violet';
 
 /**
  * Marker icon selection, independent of the question type using it

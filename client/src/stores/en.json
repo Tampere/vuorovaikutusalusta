@@ -409,8 +409,13 @@
     "noIconsFound": "No icons match the search",
     "noAppIcons": "No application icons available",
     "iconColor": "Icon color",
-    "primaryColor": "Theme primary color",
-    "secondaryColor": "Theme secondary color"
+    "colors": {
+      "black": "Black",
+      "blue": "Blue",
+      "red": "Red",
+      "green": "Green",
+      "violet": "Violet"
+    }
   },
   "EmojiPicker": {
     "loading": "Loading…",

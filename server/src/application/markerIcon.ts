@@ -1,36 +1,43 @@
-import {
-  MarkerIconColor,
-  SurveyMapQuestion,
-  SurveyTheme,
-} from '@interfaces/survey';
+import { MarkerIconColor, SurveyMapQuestion } from '@interfaces/survey';
 
 /**
- * Same colours as the default survey theme in the client (client/src/themes/survey.ts)
+ * Colours available for single-colour (TREDS) marker icons.
+ * Keep in sync with client/src/utils/markerIcon.ts.
  */
-const defaultThemeColors: Record<MarkerIconColor, string> = {
-  primary: '#135b9a',
-  secondary: '#abc872',
+const markerIconColors: Record<MarkerIconColor, string> = {
+  black: '#000000',
+  blue: '#0074A4',
+  red: '#AD3963',
+  green: '#418154',
+  violet: '#7361A2',
 };
 
-type ThemePalette = Partial<Record<MarkerIconColor, { main?: string }>>;
+const defaultMarkerIconColor: MarkerIconColor = 'black';
 
 /**
- * Resolves the marker icon SVG of a map question for rendering on a map.
- * Single-colour icons (fill="currentColor") get the selected survey theme colour,
- * other icons are returned unchanged.
- * @param question Map question
- * @param theme Theme of the survey
+ * Replaces `currentColor` in a single-colour SVG icon with the selected colour.
+ * SVGs without `currentColor` (emojis, app icons) are returned unchanged.
+ * @param svg Icon SVG
+ * @param color Selected colour key, unknown keys fall back to black
  */
-export function resolveMarkerIcon(
-  question: SurveyMapQuestion,
-  theme?: SurveyTheme | null,
+export function resolveMarkerIconSvg(
+  svg: string | null | undefined,
+  color: MarkerIconColor | null | undefined,
 ) {
-  const point = question?.featureStyles?.point;
-  if (!point?.markerIcon) {
+  if (!svg) {
     return null;
   }
-  const colorKey = point.markerIconColor ?? 'primary';
-  const palette = (theme?.data as { palette?: ThemePalette })?.palette;
-  const color = palette?.[colorKey]?.main ?? defaultThemeColors[colorKey];
-  return point.markerIcon.replace(/currentColor/g, color);
+  const colorValue =
+    markerIconColors[color as MarkerIconColor] ??
+    markerIconColors[defaultMarkerIconColor];
+  return svg.replace(/currentColor/g, colorValue);
+}
+
+/**
+ * Resolves the marker icon SVG of a map question for rendering on a map
+ * @param question Map question
+ */
+export function resolveMarkerIcon(question: SurveyMapQuestion) {
+  const point = question?.featureStyles?.point;
+  return resolveMarkerIconSvg(point?.markerIcon, point?.markerIconColor);
 }

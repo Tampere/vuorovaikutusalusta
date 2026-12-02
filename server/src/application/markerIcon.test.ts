@@ -1,5 +1,5 @@
-import { SurveyMapQuestion, SurveyTheme } from '@interfaces/survey';
-import { resolveMarkerIcon } from './markerIcon';
+import { MarkerIconColor, SurveyMapQuestion } from '@interfaces/survey';
+import { resolveMarkerIcon, resolveMarkerIconSvg } from './markerIcon';
 
 const tredsSvg = '<svg fill="currentColor"><path d="M0 0"/></svg>';
 
@@ -7,36 +7,34 @@ function question(point: Partial<SurveyMapQuestion['featureStyles']['point']>) {
   return { featureStyles: { point } } as SurveyMapQuestion;
 }
 
-const theme: SurveyTheme = {
-  id: 1,
-  data: {
-    palette: { primary: { main: '#933457' }, secondary: { main: '#f8de79' } },
-  },
-};
-
 describe('resolveMarkerIcon', () => {
-  it('colours TREDS icons with the survey theme', () => {
+  it('colours TREDS icons with the selected colour', () => {
     expect(
       resolveMarkerIcon(
-        question({ markerIcon: tredsSvg, markerIconColor: 'secondary' }),
-        theme,
+        question({ markerIcon: tredsSvg, markerIconColor: 'blue' }),
       ),
-    ).toBe('<svg fill="#f8de79"><path d="M0 0"/></svg>');
+    ).toBe('<svg fill="#0074A4"><path d="M0 0"/></svg>');
   });
 
-  it('uses the default theme colours without a survey theme', () => {
-    expect(resolveMarkerIcon(question({ markerIcon: tredsSvg }), null)).toBe(
-      '<svg fill="#135b9a"><path d="M0 0"/></svg>',
+  it('defaults to black', () => {
+    expect(resolveMarkerIcon(question({ markerIcon: tredsSvg }))).toBe(
+      '<svg fill="#000000"><path d="M0 0"/></svg>',
     );
+  });
+
+  it('uses black for unknown colours', () => {
+    expect(
+      resolveMarkerIconSvg(tredsSvg, 'primary' as MarkerIconColor),
+    ).toContain('#000000');
   });
 
   it('returns other icons unchanged', () => {
     const svg = '<svg><text>🌳</text></svg>';
-    expect(resolveMarkerIcon(question({ markerIcon: svg }), theme)).toBe(svg);
+    expect(resolveMarkerIcon(question({ markerIcon: svg }))).toBe(svg);
   });
 
   it('returns null without an icon', () => {
-    expect(resolveMarkerIcon(question({ markerIcon: null }), theme)).toBeNull();
-    expect(resolveMarkerIcon({} as SurveyMapQuestion, theme)).toBeNull();
+    expect(resolveMarkerIcon(question({ markerIcon: null }))).toBeNull();
+    expect(resolveMarkerIcon({} as SurveyMapQuestion)).toBeNull();
   });
 });

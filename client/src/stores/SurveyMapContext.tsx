@@ -15,11 +15,7 @@ import React, {
   useReducer,
   useRef,
 } from 'react';
-import {
-  getMarkerIconThemeColors,
-  getPointMarkerSvg,
-} from '@src/utils/markerIcon';
-import { SurveyThemeContext } from './SurveyThemeProvider';
+import { getPointMarkerSvg } from '@src/utils/markerIcon';
 import { useTranslations } from './TranslationContext';
 
 interface State {
@@ -322,12 +318,6 @@ export function useSurveyMap() {
 
   const [state, dispatch] = context;
 
-  // Theme context is not available in the admin application - fall back to default colours there
-  const surveyThemeContext = useContext(SurveyThemeContext);
-  const markerIconThemeColors = getMarkerIconThemeColors(
-    surveyThemeContext?.[0].theme?.palette,
-  );
-
   const drawingRef = useRef<boolean | null>(null);
   drawingRef.current = state.questionId != null;
 
@@ -376,7 +366,6 @@ export function useSurveyMap() {
       } else {
         const markerIcon = getPointMarkerSvg(
           feature.properties.question.featureStyles?.point,
-          markerIconThemeColors,
         );
         const isCustomIcon = !!markerIcon;
         state.rpcChannel.postRequest('MapModulePlugin.AddMarkerRequest', [
