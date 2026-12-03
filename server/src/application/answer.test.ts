@@ -2,7 +2,39 @@ jest.mock('@src/database');
 jest.mock('@src/logger');
 jest.mock('./map', () => ({}));
 
-import { getPersonalInfoHeadersForCSV } from './answer';
+import { createCSVHeaders, getPersonalInfoHeadersForCSV } from './answer';
+
+describe('createCSVHeaders', () => {
+  it('adds an EOS column per subject for multi-matrix with empty answers allowed', () => {
+    const headers = createCSVHeaders([
+      {
+        sectionId: 1,
+        sectionIndex: 0,
+        pageIndex: 0,
+        title: { fi: 'Q1', en: 'Q1' },
+        type: 'multi-matrix',
+        details: {
+          subjects: [{ fi: 'S1', en: 'S1' }],
+          classes: [{ fi: 'C1', en: 'C1' }],
+          allowEmptyAnswer: true,
+        },
+        parentSection: null,
+        predecessorSection: null,
+        groupName: null,
+        groupIndex: null,
+        optionId: null,
+        optionIndex: null,
+        text: null,
+        questionIndex: 0,
+      },
+    ]);
+
+    expect(headers.map((header) => Object.keys(header)[0])).toEqual([
+      '0-0-1-1',
+      '0-0-1--1',
+    ]);
+  });
+});
 
 describe('getPersonalInfoHeadersForCSV', () => {
   it('includes only asked custom questions so headers align with stored answers', () => {

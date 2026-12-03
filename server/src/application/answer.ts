@@ -64,6 +64,7 @@ interface AnswerEntry {
     subjects?: LocalizedText[];
     classes?: LocalizedText[];
     allowCustomAnswer?: boolean;
+    allowEmptyAnswer?: boolean;
   };
   sectionId: number;
   parentSectionId?: number;
@@ -857,7 +858,7 @@ export function getSectionDetailsForHeader(section, predecessorIndexes) {
  * @param sectionMetadata
  * @returns
  */
-function createCSVHeaders(sectionMetadata: SectionHeader[]) {
+export function createCSVHeaders(sectionMetadata: SectionHeader[]) {
   // Used to get indexes of follow-up section parents
   const predecessorIndexes: Record<number, string> = sectionMetadata.reduce(
     (data, section) => {
@@ -933,26 +934,32 @@ function createCSVHeaders(sectionMetadata: SectionHeader[]) {
       case 'multi-matrix':
         sectionHead.details.subjects.forEach(
           (subject: LocalizedText, idx: number) => {
-            sectionHead.details.classes.forEach(
-              (className: LocalizedText, index: number) => {
-                const key = getHeaderKey(
-                  sectionHead.pageIndex,
-                  sectionHead.sectionIndex,
-                  idx + 1,
-                  index + 1,
-                  sectionHead.predecessorSection,
+            [
+              ...sectionHead.details.classes.map(
+                (className: LocalizedText, index: number) => ({
+                  label: className['fi'],
+                  optionIndex: index + 1,
+                }),
+              ),
+              ...(sectionHead.details.allowEmptyAnswer
+                ? [{ label: 'EOS', optionIndex: -1 }]
+                : []),
+            ].forEach(({ label, optionIndex }) => {
+              const key = getHeaderKey(
+                sectionHead.pageIndex,
+                sectionHead.sectionIndex,
+                idx + 1,
+                optionIndex,
+                sectionHead.predecessorSection,
+                predecessorIndexes,
+              );
+              allHeaders.push({
+                [key]: `${getSectionDetailsForHeader(
+                  sectionHead,
                   predecessorIndexes,
-                );
-                allHeaders.push({
-                  [key]: `${getSectionDetailsForHeader(
-                    sectionHead,
-                    predecessorIndexes,
-                  )}: ${sectionHead.title['fi']} - ${subject['fi']} - ${
-                    className['fi']
-                  }`,
-                });
-              },
-            );
+                )}: ${sectionHead.title['fi']} - ${subject['fi']} - ${label}`,
+              });
+            });
           },
         );
         break;

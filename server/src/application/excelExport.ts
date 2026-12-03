@@ -152,6 +152,18 @@ function getSectionContexts(sectionMetadata: SectionHeader[]) {
 
 type SectionContext = ReturnType<typeof getSectionContexts>[number];
 
+function multiMatrixOptions({ head }: SectionContext) {
+  return [
+    ...(head.details.classes ?? []).map((className, classIndex) => ({
+      label: fi(className),
+      optionIndex: classIndex + 1,
+    })),
+    ...(head.details.allowEmptyAnswer
+      ? [{ label: 'EOS', optionIndex: -1 }]
+      : []),
+  ];
+}
+
 function customAnswerKey({ head, key }: SectionContext) {
   return head.details.allowCustomAnswer ? key(undefined, -1) : undefined;
 }
@@ -197,12 +209,12 @@ function wideColumns(context: SectionContext): AnswerColumn[] {
       }));
     case 'multi-matrix':
       return (head.details.subjects ?? []).flatMap((subject, subjectIndex) =>
-        (head.details.classes ?? []).map((className, classIndex) => ({
+        multiMatrixOptions(context).map(({ label, optionIndex }) => ({
           ...column,
           groupKey: `${groupKey}-${subjectIndex + 1}`,
           groupLabel: `${groupLabel} - ${fi(subject)}`,
-          optionLabel: fi(className),
-          getValue: valueOf(key(subjectIndex + 1, classIndex + 1), true),
+          optionLabel: label,
+          getValue: valueOf(key(subjectIndex + 1, optionIndex), true),
         })),
       );
     case 'sorting':
@@ -259,9 +271,9 @@ function compactColumns(context: SectionContext): AnswerColumn[] {
         ...column,
         optionLabel: fi(subject),
         getValue: joinSelected(
-          (head.details.classes ?? []).map((className, classIndex) => ({
-            key: key(subjectIndex + 1, classIndex + 1),
-            text: fi(className),
+          multiMatrixOptions(context).map(({ label, optionIndex }) => ({
+            key: key(subjectIndex + 1, optionIndex),
+            text: label,
           })),
         ),
       }));

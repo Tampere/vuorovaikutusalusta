@@ -199,6 +199,39 @@ describe('getExcelFile', () => {
     expect(ws.getCell('E3').value).toBe('Hello, world\nsecond line');
   });
 
+  it('writes multi-matrix "don\'t know" answers as EOS', async () => {
+    answerMocks.getSectionHeaders.mockResolvedValue([
+      {
+        ...checkboxSection,
+        type: 'multi-matrix',
+        details: {
+          subjects: [{ fi: 'S1' }],
+          classes: [{ fi: 'C1' }],
+          allowEmptyAnswer: true,
+        },
+      },
+    ]);
+    answerMocks.getAnswerDBEntries.mockResolvedValue([
+      { ...answerEntry, sectionId: 1, sectionIndex: 0, valueJson: [['-1']] },
+    ]);
+
+    const workbook = await readWorkbook();
+
+    const wide = workbook.getWorksheet('Vastaukset (laaja)');
+    expect(wide.getRow(2).values).toEqual([
+      undefined,
+      'Vastaustunniste',
+      'Aikaleima',
+      'Vastauskieli',
+      'C1',
+      'EOS',
+    ]);
+    expect(wide.getCell('E3').value).toBe('✓');
+    expect(
+      workbook.getWorksheet('Vastaukset (tiivis)').getCell('D3').value,
+    ).toBe('EOS');
+  });
+
   it('aligns custom answers with asked custom questions only', async () => {
     answerMocks.getPersonalInfosForSurvey.mockResolvedValue([
       {
