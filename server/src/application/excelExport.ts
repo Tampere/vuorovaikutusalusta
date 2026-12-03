@@ -160,7 +160,7 @@ function customAnswerKey({ head, key }: SectionContext) {
   return head.details.allowCustomAnswer ? key(undefined, -1) : undefined;
 }
 
-function wideColumns(context: SectionContext): AnswerColumn[] {
+function wideColumns(context: SectionContext) {
   const { head, sections, groupKey, groupLabel, key } = context;
   const column = { groupKey, groupLabel, optionLabel: '', isText: false };
 
@@ -226,7 +226,7 @@ function wideColumns(context: SectionContext): AnswerColumn[] {
   }
 }
 
-function compactColumns(context: SectionContext): AnswerColumn[] {
+function compactColumns(context: SectionContext) {
   const { head, sections, groupKey, groupLabel, key } = context;
   const column = { groupKey, groupLabel, optionLabel: '', isText: false };
   const toOption = (section: SectionHeader) => ({
@@ -273,7 +273,7 @@ function compactColumns(context: SectionContext): AnswerColumn[] {
       return [
         {
           ...column,
-          getValue: (answers) => {
+          getValue: (answers: Answers) => {
             const values = sections
               .map((_, index) => answers[key(undefined, index + 1)])
               .map((value, index) => (value ? `${index + 1}. ${value}` : null))
@@ -287,7 +287,7 @@ function compactColumns(context: SectionContext): AnswerColumn[] {
   }
 }
 
-function buildMetaColumns(personalInfo?: SubmissionPersonalInfo): MetaColumn[] {
+function buildMetaColumns(personalInfo?: SubmissionPersonalInfo) {
   const details = personalInfo?.details;
   const personalInfoColumns = details
     ? [
@@ -323,9 +323,9 @@ function buildMetaColumns(personalInfo?: SubmissionPersonalInfo): MetaColumn[] {
     : [];
 
   return [
-    { header: tr.submissionId, getValue: (row) => row.submissionId },
-    { header: tr.timestamp, getValue: (row) => row.timeStamp },
-    { header: tr.responseLanguage, getValue: (row) => row.language },
+    { header: tr.submissionId, getValue: (row: ExportRow) => row.submissionId },
+    { header: tr.timestamp, getValue: (row: ExportRow) => row.timeStamp },
+    { header: tr.responseLanguage, getValue: (row: ExportRow) => row.language },
     ...personalInfoColumns.filter((column) => column.asked),
   ];
 }
