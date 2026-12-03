@@ -342,25 +342,24 @@ function buildRows(
   submissions: ReturnType<typeof createCSVSubmissions>,
   personalInfoRows: SubmissionPersonalInfo[] | null,
 ) {
-  const rows = submissions.map((submission) => {
-    const submissionId = Object.keys(submission)[0];
-    return {
-      submissionId: Number(submissionId),
-      timeStamp: submission.timeStamp,
-      language: submission.submissionLanguage,
-      answers: submission[submissionId],
-      personalInfo: personalInfoRows?.find(
-        (personalInfo) => String(personalInfo.submissionId) === submissionId,
-      ),
-    };
-  });
+  const personalInfoById = new Map(
+    (personalInfoRows ?? []).map((personalInfo) => [
+      Number(personalInfo.submissionId),
+      personalInfo,
+    ]),
+  );
+  const rows = submissions.map((submission) => ({
+    submissionId: submission.submissionId,
+    timeStamp: submission.timeStamp,
+    language: submission.submissionLanguage,
+    answers: submission.answers,
+    personalInfo: personalInfoById.get(submission.submissionId),
+  }));
+  const submissionIds = new Set(rows.map((row) => row.submissionId));
 
   const personalInfoOnlyRows = (personalInfoRows ?? [])
     .filter(
-      (personalInfo) =>
-        !rows.some(
-          (row) => row.submissionId === Number(personalInfo.submissionId),
-        ),
+      (personalInfo) => !submissionIds.has(Number(personalInfo.submissionId)),
     )
     .map((personalInfo) => ({
       submissionId: Number(personalInfo.submissionId),

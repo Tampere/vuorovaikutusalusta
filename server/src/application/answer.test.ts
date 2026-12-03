@@ -23,7 +23,8 @@ describe('answerEntriesToCSV', () => {
       headers: [],
       submissions: [
         {
-          5: [],
+          submissionId: 5,
+          answers: {},
           timeStamp: new Date('2026-01-02T10:00:00Z'),
           submissionLanguage: 'fi',
         },

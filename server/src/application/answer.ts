@@ -112,11 +112,7 @@ interface Feature {
  */
 interface CSVJson {
   headers: TextCell[];
-  submissions: {
-    [key: number]: TextCell[];
-    timeStamp: Date;
-    submissionLanguage: LanguageCode;
-  }[];
+  submissions: ReturnType<typeof createCSVSubmissions>;
 }
 
 /**
@@ -377,17 +373,20 @@ export async function answerEntriesToCSV(
 
   let csvData = `${allHeaders.map((e) => `"${e}"`).toString()}\n`;
 
+  const personalInfoById = new Map(
+    (personalInfoRows ?? []).map((pi) => [String(pi.submissionId), pi]),
+  );
+  const submissionIds = new Set(submissions.map((s) => s.submissionId));
+
   for (let i = 0; i < submissions.length; ++i) {
     // Timestamp + submission language
-    csvData += `${Object.keys(submissions[i])[0]},${moment
+    csvData += `${submissions[i].submissionId},${moment
       .utc(submissions[i].timeStamp)
       .format('DD-MM-YYYY HH:mm')},${submissions[i].submissionLanguage}`;
     csvData += ',';
 
     if (personalInfoRows && personalInfoRows.length > 0) {
-      const piRow = personalInfoRows.find(
-        (e) => e.submissionId == Object.keys(submissions[i])[0],
-      );
+      const piRow = personalInfoById.get(String(submissions[i].submissionId));
 
       csvData += [
         piRow.details.askName ? piRow.name : null,
@@ -405,8 +404,8 @@ export async function answerEntriesToCSV(
 
     headers.forEach((headerObj, _index) => {
       for (const [headerKey, _headerValue] of Object.entries(headerObj)) {
-        csvData += Object.values(submissions[i])[0].hasOwnProperty(headerKey)
-          ? `"${Object.values(submissions[i])[0][headerKey]}"`
+        csvData += submissions[i].answers.hasOwnProperty(headerKey)
+          ? `"${submissions[i].answers[headerKey]}"`
           : '';
 
         csvData += ',';
@@ -426,9 +425,7 @@ export async function answerEntriesToCSV(
 
   if (personalInfoRows) {
     csvData += personalInfoRows
-      .filter(
-        (pi) => !submissions.some((s) => Object.keys(s)[0] == pi.submissionId),
-      )
+      .filter((pi) => !submissionIds.has(Number(pi.submissionId)))
       .map((piSub) => {
         let rowString = `${piSub.submissionId},${moment
           .utc(piSub.timeStamp)
@@ -1066,24 +1063,19 @@ export function createCSVSubmissions(
     return group;
   }, {});
 
-  const allAnswers = [];
-
-  Object.entries(answersToSubmissionId).forEach(
-    ([key, value]: [string, AnswerEntry[]]) => {
-      allAnswers.push({
-        [key]: submissionAnswersToJson(
-          value,
-          sectionIdToDetails,
-          predecessorIndexes,
-          formatText,
-        ),
-        timeStamp: value[0].createdAt,
-        submissionLanguage: value[0].submissionLanguage,
-      });
-    },
+  return Object.entries(answersToSubmissionId).map(
+    ([key, value]: [string, AnswerEntry[]]) => ({
+      submissionId: Number(key),
+      answers: submissionAnswersToJson(
+        value,
+        sectionIdToDetails,
+        predecessorIndexes,
+        formatText,
+      ),
+      timeStamp: value[0].createdAt,
+      submissionLanguage: value[0].submissionLanguage,
+    }),
   );
-
-  return allAnswers;
 }
 
 /**
