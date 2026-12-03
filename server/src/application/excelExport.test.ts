@@ -183,4 +183,30 @@ describe('getExcelFile', () => {
       'Maija',
     ]);
   });
+
+  it('aligns custom answers with asked custom questions only', async () => {
+    answerMocks.getPersonalInfosForSurvey.mockResolvedValue([
+      {
+        submissionId: '5',
+        name: 'Matti',
+        custom: ['Developer'],
+        timeStamp: createdAt,
+        language: 'fi',
+        details: {
+          ...personalInfoDetails,
+          customQuestions: [
+            { ask: false, label: { fi: 'Syntymävuosi' } },
+            { ask: true, label: { fi: 'Ammatti' } },
+            { ask: false, label: { fi: '' } },
+          ],
+        },
+      },
+    ]);
+
+    const ws = (await readWorkbook(true)).getWorksheet('Vastaukset (tiivis)');
+
+    expect(ws.getCell('E1').value).toBe('Ammatti');
+    expect(ws.getCell('F1').value).toBe('s1k1 (Monivalintakysymys): Q1');
+    expect(ws.getRow(3).getCell(5).value).toBe('Developer');
+  });
 });

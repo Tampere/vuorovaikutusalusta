@@ -307,12 +307,14 @@ function buildMetaColumns(personalInfo?: SubmissionPersonalInfo): MetaColumn[] {
           header: tr.PersonalInfo.exportAddress,
           getValue: (row: ExportRow) => row.personalInfo?.address ?? null,
         },
-        ...details.customQuestions.map((question, index) => ({
-          asked: question.ask,
-          header: fi(question.label),
-          getValue: (row: ExportRow) =>
-            row.personalInfo?.custom?.[index] ?? null,
-        })),
+        ...details.customQuestions
+          .filter((question) => question.ask)
+          .map((question, index) => ({
+            asked: true,
+            header: fi(question.label),
+            getValue: (row: ExportRow) =>
+              row.personalInfo?.custom?.[index] ?? null,
+          })),
       ]
     : [];
 

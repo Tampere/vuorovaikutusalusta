@@ -73,7 +73,11 @@ async function seedSurvey() {
             askEmail: true,
             askPhone: true,
             askAddress: true,
-            customQuestions: [{ ask: true, label: l('Ammatti', 'Occupation') }],
+            customQuestions: [
+              { ask: false, label: l('Syntymävuosi', 'Year of birth') },
+              { ask: true, label: l('Ammatti', 'Occupation') },
+              { ask: false, label: l('', '') },
+            ],
           },
           {
             id: -3,

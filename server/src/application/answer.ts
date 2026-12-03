@@ -333,7 +333,7 @@ function dbEntriesToFeatures(
   );
 }
 
-function getPersonalInfoHeadersForCSV(
+export function getPersonalInfoHeadersForCSV(
   input: SubmissionPersonalInfo = null,
 ): string[] {
   if (!input) return [];
@@ -347,8 +347,8 @@ function getPersonalInfoHeadersForCSV(
 
   // Map asked custom questions to headers
   const customQuestionHeaders = input.details.customQuestions
-    .map((e) => e.label['fi'])
-    .filter((e) => e.length > 0); // Filter out answers that are too short
+    .filter((e) => e.ask)
+    .map((e) => e.label['fi']);
 
   return [...basicHeaders, ...customQuestionHeaders];
 }
