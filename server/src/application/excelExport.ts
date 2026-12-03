@@ -11,6 +11,7 @@ import {
   getAnswerDBEntries,
   getHeaderKey,
   getPersonalInfosForSurvey,
+  getPredecessorIndexes,
   getSectionDetailsForHeader,
   getSectionHeaders,
 } from './answer';
@@ -98,16 +99,7 @@ function joinSelected(
 }
 
 function getSectionContexts(sectionMetadata: SectionHeader[]) {
-  const predecessorIndexes = sectionMetadata.reduce<Record<number, string>>(
-    (acc, section) =>
-      section.predecessorSection
-        ? acc
-        : {
-            ...acc,
-            [section.sectionId]: `${section.pageIndex}-${section.sectionIndex}`,
-          },
-    {},
-  );
+  const predecessorIndexes = getPredecessorIndexes(sectionMetadata);
 
   const sectionGroups = sectionMetadata.reduce<Record<string, SectionHeader[]>>(
     (groups, section) => {

@@ -844,6 +844,20 @@ export function getSectionDetailsForHeader(section, predecessorIndexes) {
   return `s${section.pageIndex + 1}k${section.questionIndex + 1}`;
 }
 
+/** Map top-level section ids to "page-section" indexes, used to key follow-up sections */
+export function getPredecessorIndexes(sectionMetadata: SectionHeader[]) {
+  return sectionMetadata.reduce<Record<number, string>>(
+    (indexes, section) =>
+      section.predecessorSection
+        ? indexes
+        : {
+            ...indexes,
+            [section.sectionId]: `${section.pageIndex}-${section.sectionIndex}`,
+          },
+    {},
+  );
+}
+
 /**
  * Format headers for the CSV file
  * @param sectionMetadata
@@ -851,18 +865,7 @@ export function getSectionDetailsForHeader(section, predecessorIndexes) {
  */
 export function createCSVHeaders(sectionMetadata: SectionHeader[]) {
   // Used to get indexes of follow-up section parents
-  const predecessorIndexes: Record<number, string> = sectionMetadata.reduce(
-    (data, section) => {
-      if (!section.predecessorSection) {
-        return {
-          ...data,
-          [section.sectionId]: `${section.pageIndex}-${section.sectionIndex}`,
-        };
-      }
-      return data;
-    },
-    {},
-  );
+  const predecessorIndexes = getPredecessorIndexes(sectionMetadata);
 
   const indexesToSections = sectionMetadata.reduce((group, section) => {
     const { pageIndex, sectionIndex, predecessorSection } = section;
@@ -1028,18 +1031,7 @@ export function createCSVSubmissions(
   formatText = (text: string) => text,
 ) {
   // Used to get indexes of follow-up section parents
-  const predecessorIndexes: Record<number, string> = sectionMetadata.reduce(
-    (data, section) => {
-      if (!section.predecessorSection) {
-        return {
-          ...data,
-          [section.sectionId]: `${section.pageIndex}-${section.sectionIndex}`,
-        };
-      }
-      return data;
-    },
-    {},
-  );
+  const predecessorIndexes = getPredecessorIndexes(sectionMetadata);
   const sectionIdToDetails = sectionMetadata.reduce((group, section) => {
     const { sectionId, optionId, text } = section;
     group[sectionId] = {
