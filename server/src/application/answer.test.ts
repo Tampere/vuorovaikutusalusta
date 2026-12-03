@@ -7,8 +7,15 @@ jest.mock('./map', () => ({}));
 import {
   answerEntriesToCSV,
   createCSVHeaders,
+  getCSVFile,
   getPersonalInfoHeadersForCSV,
 } from './answer';
+
+describe('getCSVFile', () => {
+  it('returns null when there are no answers and personal info is requested', async () => {
+    expect(await getCSVFile(1, true)).toBeNull();
+  });
+});
 
 describe('answerEntriesToCSV', () => {
   it('writes timestamps in UTC and marks the header', async () => {

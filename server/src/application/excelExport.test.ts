@@ -103,8 +103,14 @@ describe('getExcelFile', () => {
   });
 
   it('returns null when there are no answers', async () => {
-    answerMocks.getAnswerDBEntries.mockResolvedValue(null);
+    answerMocks.getAnswerDBEntries.mockResolvedValue([]);
     expect(await getExcelFile(1)).toBeNull();
+  });
+
+  it('returns null when there are no answers and personal info is requested', async () => {
+    answerMocks.getAnswerDBEntries.mockResolvedValue([]);
+    answerMocks.getPersonalInfosForSurvey.mockResolvedValue([]);
+    expect(await getExcelFile(1, true)).toBeNull();
   });
 
   it('reads answers and section headers from one read-only snapshot', async () => {

@@ -178,8 +178,6 @@ export interface SectionHeader {
  * @returns
  */
 function dbAnswerEntryRowsToAnswerEntries(rows: DBAnswerEntry[]) {
-  if (!rows) return null;
-
   return rows.map((row) => ({
     answerId: row.answer_id,
     pageIndex: row.page_index,
@@ -464,15 +462,12 @@ export async function answerEntriesToCSV(
  * @param surveyId
  * @returns Promise resolving to csv formatted string
  */
-export async function getCSVFile(
-  surveyId: number,
-  withPersonalInfo = false,
-): Promise<string> {
+export async function getCSVFile(surveyId: number, withPersonalInfo = false) {
   const rows = await getAnswerDBEntries(surveyId);
   const personalInfoRows = withPersonalInfo
     ? await getPersonalInfosForSurvey(surveyId)
     : null;
-  if (!rows && !personalInfoRows) return null;
+  if (!rows.length && !personalInfoRows?.length) return null;
 
   return answerEntriesToCSV(
     await entriesToCSVFormat(rows, surveyId),
@@ -693,7 +688,6 @@ export async function getAnswerDBEntries(
     [surveyId],
   )) as DBAnswerEntry[];
 
-  if (!rows || rows.length === 0) return null;
   return dbAnswerEntryRowsToAnswerEntries(rows);
 }
 
@@ -1222,9 +1216,7 @@ function sanitizeCSVText(text: string) {
 async function entriesToCSVFormat(
   answerEntries: AnswerEntry[],
   surveyId: number,
-): Promise<CSVJson | undefined> {
-  if (!answerEntries) return;
-
+): Promise<CSVJson> {
   const sectionMetadata = await getSectionHeaders(surveyId);
 
   return {

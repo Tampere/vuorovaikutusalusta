@@ -35,7 +35,7 @@ router.get(
     const exportFiles = await getCSVFile(surveyId, includePersonalInfo);
 
     if (!exportFiles) {
-      res.status(404).json({ message: 'No attachments found' });
+      res.status(404).json({ message: 'No answers found' });
     } else {
       res.setHeader('Content-Type', 'text/csv');
       res.setHeader('Content-Disposition', 'attachment; filename="data.csv"');

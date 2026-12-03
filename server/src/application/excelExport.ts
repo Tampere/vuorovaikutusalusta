@@ -493,10 +493,10 @@ export async function getExcelFile(surveyId: number, withPersonalInfo = false) {
       sectionMetadata: await getSectionHeaders(surveyId, tx),
     }),
   );
-  if (!answerEntries && !personalInfoRows) return null;
+  if (!answerEntries.length && !personalInfoRows?.length) return null;
 
   const rows = buildRows(
-    answerEntries ? createCSVSubmissions(answerEntries, sectionMetadata) : [],
+    createCSVSubmissions(answerEntries, sectionMetadata),
     personalInfoRows,
   );
   const metaColumns = buildMetaColumns(personalInfoRows?.[0]);
