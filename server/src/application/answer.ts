@@ -359,7 +359,7 @@ export function getPersonalInfoHeadersForCSV(
  * @param entries
  * @returns Promise resolving to csv formatted string
  */
-async function answerEntriesToCSV(
+export async function answerEntriesToCSV(
   entries?: CSVJson,
   personalInfoRows?: SubmissionPersonalInfo[],
 ): Promise<string> {
@@ -370,7 +370,7 @@ async function answerEntriesToCSV(
       ? getPersonalInfoHeadersForCSV(personalInfoRows[0])
       : [];
 
-  const basicHeaders = ['Vastaustunniste', 'Aikaleima', 'Vastauskieli'];
+  const basicHeaders = ['Vastaustunniste', 'Aikaleima (UTC)', 'Vastauskieli'];
   const allHeaders = [
     ...basicHeaders,
     ...personalInfoHeaders,
@@ -381,9 +381,9 @@ async function answerEntriesToCSV(
 
   for (let i = 0; i < submissions.length; ++i) {
     // Timestamp + submission language
-    csvData += `${Object.keys(submissions[i])[0]},${moment(
-      submissions[i].timeStamp,
-    ).format('DD-MM-YYYY HH:mm')},${submissions[i].submissionLanguage}`;
+    csvData += `${Object.keys(submissions[i])[0]},${moment
+      .utc(submissions[i].timeStamp)
+      .format('DD-MM-YYYY HH:mm')},${submissions[i].submissionLanguage}`;
     csvData += ',';
 
     if (personalInfoRows && personalInfoRows.length > 0) {
@@ -432,9 +432,9 @@ async function answerEntriesToCSV(
         (pi) => !submissions.some((s) => Object.keys(s)[0] == pi.submissionId),
       )
       .map((piSub) => {
-        let rowString = `${piSub.submissionId},${moment(piSub.timeStamp).format(
-          'DD-MM-YYYY HH:mm',
-        )},${piSub.language},`;
+        let rowString = `${piSub.submissionId},${moment
+          .utc(piSub.timeStamp)
+          .format('DD-MM-YYYY HH:mm')},${piSub.language},`;
 
         rowString += [
           piSub.details.askName ? piSub.name : null,

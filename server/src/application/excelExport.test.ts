@@ -127,7 +127,7 @@ describe('getExcelFile', () => {
     expect(ws.getRow(1).values).toEqual([
       undefined,
       'Vastaustunniste',
-      'Aikaleima',
+      'Aikaleima (UTC)',
       'Vastauskieli',
       's1k1 (Monivalintakysymys): Q1',
       's1k1 (Monivalintakysymys): Q1',
@@ -140,7 +140,7 @@ describe('getExcelFile', () => {
     expect(ws.getRow(2).values).toEqual([
       undefined,
       'Vastaustunniste',
-      'Aikaleima',
+      'Aikaleima (UTC)',
       'Vastauskieli',
       'A',
       'B',
@@ -221,7 +221,7 @@ describe('getExcelFile', () => {
     expect(wide.getRow(2).values).toEqual([
       undefined,
       'Vastaustunniste',
-      'Aikaleima',
+      'Aikaleima (UTC)',
       'Vastauskieli',
       'C1',
       'EOS',

@@ -1,8 +1,34 @@
+process.env.TZ = 'Europe/Helsinki';
+
 jest.mock('@src/database');
 jest.mock('@src/logger');
 jest.mock('./map', () => ({}));
 
-import { createCSVHeaders, getPersonalInfoHeadersForCSV } from './answer';
+import {
+  answerEntriesToCSV,
+  createCSVHeaders,
+  getPersonalInfoHeadersForCSV,
+} from './answer';
+
+describe('answerEntriesToCSV', () => {
+  it('writes timestamps in UTC and marks the header', async () => {
+    const csv = await answerEntriesToCSV({
+      headers: [],
+      submissions: [
+        {
+          5: [],
+          timeStamp: new Date('2026-01-02T10:00:00Z'),
+          submissionLanguage: 'fi',
+        },
+      ],
+    });
+
+    expect(csv.split('\n').slice(0, 2)).toEqual([
+      '"Vastaustunniste","Aikaleima (UTC)","Vastauskieli"',
+      '5,02-01-2026 10:00,fi',
+    ]);
+  });
+});
 
 describe('createCSVHeaders', () => {
   it('adds an EOS column per subject for multi-matrix with empty answers allowed', () => {
