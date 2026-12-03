@@ -1027,6 +1027,7 @@ function createCSVHeaders(sectionMetadata: SectionHeader[]) {
 export function createCSVSubmissions(
   answerEntries: AnswerEntry[],
   sectionMetadata: SectionHeader[],
+  formatText = (text: string) => text,
 ) {
   // Used to get indexes of follow-up section parents
   const predecessorIndexes: Record<number, string> = sectionMetadata.reduce(
@@ -1073,6 +1074,7 @@ export function createCSVSubmissions(
           value,
           sectionIdToDetails,
           predecessorIndexes,
+          formatText,
         ),
         timeStamp: value[0].createdAt,
         submissionLanguage: value[0].submissionLanguage,
@@ -1093,6 +1095,7 @@ function submissionAnswersToJson(
   answerEntries: AnswerEntry[],
   sectionIdToDetails,
   predecessorIndexes,
+  formatText: (text: string) => string,
 ) {
   const ret = {};
 
@@ -1178,7 +1181,7 @@ function submissionAnswersToJson(
             sectionDetails.predecessorSection,
             predecessorIndexes,
           )
-        ] = getValue(answer, sectionDetails.type);
+        ] = getValue(answer, sectionDetails.type, formatText);
         break;
     }
   });
@@ -1186,14 +1189,22 @@ function submissionAnswersToJson(
   return ret;
 }
 
-function getValue(answer: AnswerEntry, answerType: string) {
+function getValue(
+  answer: AnswerEntry,
+  answerType: string,
+  formatText: (text: string) => string,
+) {
   switch (answerType) {
     case 'slider':
     case 'numeric':
       return answer.valueNumeric;
     case 'free-text':
-      return answer.valueText.replace(/\r?\n/g, '').replace(/,/g, '');
+      return formatText(answer.valueText);
   }
+}
+
+function sanitizeCSVText(text: string) {
+  return text.replace(/\r?\n/g, ' ').replace(/,/g, '');
 }
 
 /**
@@ -1211,6 +1222,10 @@ async function entriesToCSVFormat(
 
   return {
     headers: createCSVHeaders(sectionMetadata),
-    submissions: createCSVSubmissions(answerEntries, sectionMetadata),
+    submissions: createCSVSubmissions(
+      answerEntries,
+      sectionMetadata,
+      sanitizeCSVText,
+    ),
   };
 }

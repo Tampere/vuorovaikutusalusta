@@ -184,6 +184,21 @@ describe('getExcelFile', () => {
     ]);
   });
 
+  it('keeps commas and newlines in free-text answers', async () => {
+    answerMocks.getAnswerDBEntries.mockResolvedValue([
+      {
+        ...answerEntry,
+        sectionId: 2,
+        sectionIndex: 1,
+        valueText: 'Hello, world\nsecond line',
+      },
+    ]);
+
+    const ws = (await readWorkbook()).getWorksheet('Vastaukset (tiivis)');
+
+    expect(ws.getCell('E3').value).toBe('Hello, world\nsecond line');
+  });
+
   it('aligns custom answers with asked custom questions only', async () => {
     answerMocks.getPersonalInfosForSurvey.mockResolvedValue([
       {
