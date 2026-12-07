@@ -1,6 +1,7 @@
 import { GeoJSONWithCRS } from '@interfaces/geojson';
 import {
   MapQuestionSelectionType,
+  SurveyGeoBudgetingQuestion,
   SurveyMapQuestion,
 } from '@interfaces/survey';
 import { Feature, LineString, Point, Polygon } from 'geojson';
@@ -28,7 +29,7 @@ export interface ScreenshotJobData {
     index: number;
     feature: GeoJSONWithCRS<Feature<Point | LineString | Polygon>>;
     visibleLayerIds: number[];
-    question: SurveyMapQuestion;
+    question: SurveyMapQuestion | SurveyGeoBudgetingQuestion;
     /** Resolved marker icon SVG for point answers, null for the default marker */
     markerIcon: string | null;
   }[];
@@ -52,16 +53,22 @@ const defaultFeatureStyle = {
   },
 };
 
+/** Size of custom marker icons in report screenshots */
+const MARKER_ICON_SIZE = 128;
+/** Maximum zoom level of report screenshots */
+const SCREENSHOT_ZOOM_LEVEL = 11;
+
 function getFeatureStyle(
   selectionType: MapQuestionSelectionType,
-  question: SurveyMapQuestion,
+  question: SurveyMapQuestion | SurveyGeoBudgetingQuestion,
 ) {
   // Use default style for points
   if (selectionType === 'point') {
     return defaultFeatureStyle;
   }
   // Get feature style from question
-  const style = question.featureStyles?.[selectionType];
+  const style =
+    question.type === 'map' ? question.featureStyles?.[selectionType] : null;
   // If no style is defined, use default
   if (!style) {
     return defaultFeatureStyle;
@@ -119,7 +126,14 @@ async function generateScreenshots({
   for (const answer of answers) {
     // Prepare the window for the next screenshot
     await page.evaluate(
-      ({ visibleLayerIds, feature, featureStyle, markerIcon }) => {
+      ({
+        visibleLayerIds,
+        feature,
+        featureStyle,
+        markerIcon,
+        markerIconSize,
+        screenshotZoomLevel,
+      }) => {
         const sandbox = Oskari.getSandbox();
 
         sandbox
@@ -148,13 +162,13 @@ async function generateScreenshots({
               shape: markerIcon ?? 0,
               offsetX: 0,
               offsetY: 0,
-              size: markerIcon ? 64 : 12,
+              size: markerIcon ? markerIconSize : 12,
             },
           ]);
           sandbox.postRequestByName('MapMoveRequest', [
             feature.geometry.coordinates[0],
             feature.geometry.coordinates[1],
-            12,
+            screenshotZoomLevel,
           ]);
         } else {
           // Otherwise, add the feature to the map and zoom to it
@@ -166,7 +180,7 @@ async function generateScreenshots({
             },
           ]);
           sandbox.postRequestByName('MapModulePlugin.ZoomToFeaturesRequest', [
-            { maxZoomLevel: 12 },
+            { maxZoomLevel: screenshotZoomLevel },
           ]);
         }
       },
@@ -182,6 +196,8 @@ async function generateScreenshots({
           answer.question,
         ),
         markerIcon: answer.markerIcon,
+        markerIconSize: MARKER_ICON_SIZE,
+        screenshotZoomLevel: SCREENSHOT_ZOOM_LEVEL,
       },
     );
     try {
@@ -192,10 +208,13 @@ async function generateScreenshots({
 
     // Make sure the tiles get rendered after network becomes idle
     await new Promise((resolve) => setTimeout(resolve, 3000));
-    const image = (await page.screenshot({
-      type: 'png',
-      captureBeyondViewport: false,
-    })) as Buffer;
+    // Puppeteer >= 22 returns a Uint8Array - convert it to a Buffer so that base64 encoding works
+    const image = Buffer.from(
+      await page.screenshot({
+        type: 'png',
+        captureBeyondViewport: false,
+      }),
+    );
 
     returnData.push({
       sectionId: answer.sectionId,
