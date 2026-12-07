@@ -3,6 +3,7 @@ import {
   LanguageCode,
   MapQuestionAnswer,
   Submission,
+  SurveyGeoBudgetingQuestion,
   SurveyMapSubQuestionAnswer,
   SurveyPageSection,
 } from '@interfaces/survey';
@@ -21,6 +22,8 @@ import {
 import logger from '@src/logger';
 import { assertNever } from '@src/utils';
 import { LineString, Point, Polygon } from 'geojson';
+import { GeoJSONWithCRS } from '@interfaces/geojson';
+import { findTarget, getUsedBudget } from './geoBudget';
 
 /**
  * DB row of table data.answer_entry
@@ -236,10 +239,71 @@ async function getPersonalInfo(
  * Check if given answer entries are valid.
  * @param answerEntries Answer entries to validate
  */
+/**
+ * Validates geo-budgeting answers against their questions: every placement must be a point of an existing target,
+ * and the placements must fit in the total budget. Applies to follow-up questions as well.
+ * @param answerEntries Answer entries to validate
+ */
+export async function validateGeoBudgetingEntries(
+  answerEntries: AnswerEntry[],
+) {
+  const geoBudgetingEntries = answerEntries.filter(
+    (entry): entry is AnswerEntry<'geo-budgeting'> =>
+      entry.type === 'geo-budgeting',
+  );
+  if (!geoBudgetingEntries.length) {
+    return;
+  }
+
+  const questions = await getDb().manyOrNone<{
+    id: number;
+    details: Pick<SurveyGeoBudgetingQuestion, 'totalBudget' | 'targets'>;
+  }>(
+    `SELECT id, details
+    FROM data.page_section
+    WHERE id = ANY ($1) AND type = 'geo-budgeting'`,
+    [geoBudgetingEntries.map((entry) => entry.sectionId)],
+  );
+
+  geoBudgetingEntries.forEach((entry) => {
+    const question = questions.find(
+      (question) => question.id === entry.sectionId,
+    )?.details;
+    if (!question) {
+      throw new BadRequestError(
+        `Question ${entry.sectionId} is not a geo-budgeting question`,
+      );
+    }
+    if (!Array.isArray(entry.value)) {
+      throw new BadRequestError(
+        `Answer for question ${entry.sectionId} must be an array`,
+      );
+    }
+    entry.value.forEach((placement) => {
+      if (!findTarget(question, placement?.targetKey)) {
+        throw new BadRequestError(
+          `Answer for question ${entry.sectionId} has an unknown target`,
+        );
+      }
+      if (placement.geometry?.geometry?.type !== 'Point') {
+        throw new BadRequestError(
+          `Answer for question ${entry.sectionId} must only contain points`,
+        );
+      }
+    });
+    if (getUsedBudget(question, entry.value) > (question.totalBudget ?? 0)) {
+      throw new BadRequestError(
+        `Answer for question ${entry.sectionId} exceeds the total budget`,
+      );
+    }
+  });
+}
+
 async function validateEntries(answerEntries: AnswerEntry[]) {
   await Promise.all([
     validateEntriesByAnswerLimits(answerEntries),
     validateEntriesByIsRequired(answerEntries),
+    validateGeoBudgetingEntries(answerEntries),
   ]);
 }
 
@@ -405,13 +469,18 @@ export async function createSurveySubmission(
  */
 function getSRIDFromEntries(submissionEntries: AnswerEntry[]) {
   const geometryEntry = submissionEntries.find(
-    (entry) => entry.type === 'map' && entry.value.length > 0,
+    (entry): entry is AnswerEntry<'map' | 'geo-budgeting'> =>
+      (entry.type === 'map' || entry.type === 'geo-budgeting') &&
+      entry.value.length > 0,
   );
   if (!geometryEntry) return null;
 
+  const geometry = geometryEntry.value[0]?.geometry as GeoJSONWithCRS & {
+    geometry?: GeoJSONWithCRS;
+  };
   const crsName =
-    geometryEntry?.value[0]?.geometry?.crs?.properties?.name ??
-    geometryEntry?.value[0]?.geometry?.geometry?.crs?.properties?.name;
+    geometry?.crs?.properties?.name ??
+    geometry?.geometry?.crs?.properties?.name;
   return crsName ? parseInt(crsName.split(':')[1]) : null;
 }
 
@@ -421,7 +490,7 @@ function getSRIDFromEntries(submissionEntries: AnswerEntry[]) {
  * @param submission
  * @returns DBAnswerEntry, object describing a single row of the table data.answer_entry
  */
-function answerEntriesToRows(
+export function answerEntriesToRows(
   submissionID: number,
   submissionEntries: AnswerEntry[],
   parentEntryId: number = null,
@@ -624,6 +693,22 @@ function answerEntriesToRows(
             map_layers: null,
           })) ?? [];
         break;
+      case 'geo-budgeting':
+        // One row per placed target, referencing the target by its key
+        newEntries = entry.value.map((value) => ({
+          submission_id: submissionID,
+          section_id: entry.sectionId,
+          parent_entry_id: parentEntryId,
+          value_text: value.targetKey,
+          value_option_id: null,
+          value_geometry: value.geometry?.geometry,
+          value_numeric: null,
+          value_json: null,
+          value_file: null,
+          value_file_name: null,
+          map_layers: value.mapLayers ?? [],
+        }));
+        break;
       case 'personal-info':
         break;
       default:
@@ -634,7 +719,7 @@ function answerEntriesToRows(
   }, [] as DBAnswerEntryWithSubQuestionAnswers[]);
 }
 
-function dbAnswerEntriesToAnswerEntries(
+export function dbAnswerEntriesToAnswerEntries(
   rows: (DBAnswerEntry & {
     section_type: SurveyPageSection['type'];
     // value_feature: GeoJSONWithCRS<Feature<Point | LineString | Polygon>>;
@@ -816,6 +901,34 @@ function dbAnswerEntriesToAnswerEntries(
               { fileString: row.value_file, fileName: row.value_file_name },
             ],
           });
+          break;
+        }
+        case 'geo-budgeting': {
+          let entry = entries.find(
+            (entry): entry is AnswerEntry<'geo-budgeting'> =>
+              entry.sectionId === row.section_id,
+          );
+          if (!entry) {
+            entry = {
+              sectionId: row.section_id,
+              type: 'geo-budgeting',
+              value: [],
+            };
+            entries.push(entry);
+          }
+          if (row.value_geometry?.type === 'Point' && row.value_text) {
+            entry.value.push({
+              targetKey: row.value_text,
+              geometry: {
+                type: 'Feature',
+                geometry: row.value_geometry,
+                properties: {},
+                // Geometries are read from the DB in EPSG:3067
+                crs: { type: 'name', properties: { name: 'EPSG:3067' } },
+              },
+              mapLayers: row.map_layers ?? [],
+            });
+          }
           break;
         }
         case 'text':

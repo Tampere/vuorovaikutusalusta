@@ -21,5 +21,15 @@
     "email": "Email address",
     "phone": "Phone number",
     "address": "Address"
+  },
+  "GeoBudgeting": {
+    "target": "Target",
+    "price": "Price",
+    "unit": "Unit",
+    "pieces": "pcs",
+    "total": "Total",
+    "budgetUsed": "Budget used",
+    "removedTarget": "Removed target",
+    "visibleLayers": "Visible layers"
   }
 }

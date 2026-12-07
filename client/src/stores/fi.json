@@ -254,7 +254,8 @@
     "categorizedCheckboxQuestion": "Lisää luokiteltu monivalintakysymys",
     "imageSection": "Lisää kuvaosio",
     "documentSection": "Lisää liiteosio",
-    "attachmentSection": "Lisää vastausliite"
+    "attachmentSection": "Lisää vastausliite",
+    "geoBudgetingQuestion": "Lisää geobudjetointikysymys"
   },
   "SliderQuestion": {
     "defaultMinLabel": "Täysin eri mieltä",
@@ -278,6 +279,7 @@
     "imageSection": "Kuvaosio",
     "documentSection": "Liiteosio",
     "attachmentSection": "Vastausliite",
+    "geoBudgetingQuestion": "Geobudjetointikysymys",
     "question": "Kysymys",
     "noSelection": "Ei valintaa"
   },
@@ -545,6 +547,34 @@
     "confirmClearAnswers": "Haluatko varmasti poistaa tämän kysymyksen kaikki karttavastauksesi?",
     "removeAnswer": "Poista vastaus",
     "confirmRemoveAnswer": "Haluatko varmasti poistaa tämän karttavastauksen?"
+  },
+  "GeoBudgetingQuestion": {
+    "totalBudget": "Kokonaisbudjetti",
+    "unit": "Yksikkö",
+    "targets": "Budjetointikohteet",
+    "targetName": "Kohteen nimi",
+    "targetPrice": "Hinta per kappale",
+    "targetIcon": "Ikoni",
+    "addTarget": "Lisää kohde",
+    "removeTarget": "Poista kohde",
+    "removeTargetConfirm": "Kyselyyn on jo voitu vastata. Tähän kohteeseen tehdyt merkinnät näkyvät vastauksissa poistettuna kohteena. Haluatko varmasti poistaa kohteen?",
+    "allocationDirection": "Budjetin käytön suunta",
+    "allocationDirectionIncreasing": "Budjettia täytetään (nollasta ylöspäin)",
+    "allocationDirectionDecreasing": "Budjettia sijoitetaan (täydestä nollaan päin)",
+    "helperText": "Opastus",
+    "noMapSidebar": "Geobudjetointikysymykseen voi vastata vain, jos sivun sivupalkissa on kartta.",
+    "budget": "Budjetti",
+    "used": "Käytetty",
+    "remaining": "Jäljellä",
+    "targetSelection": "Budjetointikohteet",
+    "placed": "{x} kpl sijoitettu",
+    "notPlaced": "ei sijoitettu",
+    "exceedsBudget": "ylittää jäljellä olevan budjetin",
+    "removedTarget": "Poistettu kohde",
+    "pieces": "kpl",
+    "budgetUsed": "Budjettia käytetty",
+    "budgetExceeded": "Budjetti ylittyy.",
+    "removedTargetPlacements": "Osa merkinnöistä on poistetuille kohteille. Poista ne klikkaamalla merkintää kartalla."
   },
   "SurveyMap": {
     "browsingInstructions": "Liikuta karttanäkymää nuolinäppäimillä. Lähennä ja loitonna plus- ja miinusnäppäimillä.",

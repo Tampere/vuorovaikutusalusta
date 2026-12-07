@@ -1,11 +1,13 @@
 import {
   AnswerEntry,
+  GeoBudgetingAnswer,
   Submission,
   Survey,
   SurveyPageSection,
   SurveyQuestion,
 } from '@interfaces/survey';
 import React, { useEffect, useMemo } from 'react';
+import { findTarget } from '@src/utils/geoBudget';
 import { AnswerSelection } from './AnswersList';
 import OskariMap from './OskariMap';
 
@@ -18,6 +20,10 @@ interface Props {
   selectedAnswer: AnswerSelection;
   surveyQuestions: SurveyQuestion[];
   questions: SurveyQuestion[];
+}
+
+function isMapType(type: SurveyPageSection['type']) {
+  return type === 'map' || type === 'geo-budgeting';
 }
 
 export default function AnswerMap({
@@ -34,9 +40,9 @@ export default function AnswerMap({
     if (!question) return false;
 
     return (
-      question.type === 'map' ||
-      (question?.followUpSections?.some(
-        (followUpSection) => followUpSection.type === 'map',
+      isMapType(question.type) ||
+      (question?.followUpSections?.some((followUpSection) =>
+        isMapType(followUpSection.type),
       ) ??
         false)
     );
@@ -58,9 +64,9 @@ export default function AnswerMap({
   function getAnswerVisibility(answer: AnswerEntry) {
     if (!answer.value) return false;
     // Current question is not selected, filter away answers that are not map answers
-    if (selectedQuestion.id === 0) return answer.type === 'map';
+    if (selectedQuestion.id === 0) return isMapType(answer.type);
 
-    if (answer.type === 'map') {
+    if (isMapType(answer.type)) {
       if (answer.sectionId === selectedQuestion.id) {
         return true;
       } else if (selectedQuestion.followUpSections?.length > 0) {
@@ -88,8 +94,9 @@ export default function AnswerMap({
             ...features,
             ...submission.answerEntries
 
-              .filter((answer): answer is AnswerEntry & { type: 'map' } =>
-                getAnswerVisibility(answer),
+              .filter(
+                (answer): answer is AnswerEntry<'map' | 'geo-budgeting'> =>
+                  getAnswerVisibility(answer),
               )
 
               // Reduce answer's values into a single array of features
@@ -103,6 +110,11 @@ export default function AnswerMap({
                         ])
                         .find((question) => question.id === answer.sectionId)
                     : selectedQuestion;
+                // The answered question itself, which may be a follow-up of the selected question
+                const answeredQuestion = [
+                  question,
+                  ...(question?.followUpSections ?? []),
+                ].find((section) => section?.id === answer.sectionId);
 
                 return [
                   ...features,
@@ -120,6 +132,13 @@ export default function AnswerMap({
                           question,
                           index,
                         ),
+                        // Geo-budgeting answers are shown with the icon of the placed target
+                        ...(answeredQuestion?.type === 'geo-budgeting' && {
+                          markerIcon: findTarget(
+                            answeredQuestion,
+                            (value as GeoBudgetingAnswer).targetKey,
+                          )?.icon,
+                        }),
                       },
                     } as GeoJSON.Feature;
                   }),
@@ -145,8 +164,8 @@ export default function AnswerMap({
     }
     const firstQuestionWithMap = questions.find(
       (question) =>
-        question.type === 'map' ||
-        question.followUpSections?.some((section) => section.type === 'map'),
+        isMapType(question.type) ||
+        question.followUpSections?.some((section) => isMapType(section.type)),
     );
     if (!firstQuestionWithMap) return [];
     if (!firstQuestionWithMap) return [];

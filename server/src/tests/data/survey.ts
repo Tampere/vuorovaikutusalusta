@@ -1,4 +1,8 @@
-import { Survey, SurveyPersonalInfoQuestion } from '@interfaces/survey';
+import {
+  Survey,
+  SurveyGeoBudgetingQuestion,
+  SurveyPersonalInfoQuestion,
+} from '@interfaces/survey';
 
 export const createMockSurvey = (
   id: number,
@@ -72,4 +76,39 @@ export const createMockPersonalInfoQuestion = (
   askPhone: false,
   askAddress: false,
   customQuestions: [],
+});
+
+export const createMockGeoBudgetingQuestion = (
+  id: number,
+): SurveyGeoBudgetingQuestion => ({
+  id,
+  type: 'geo-budgeting',
+  title: { fi: 'Geobudjetointi', en: 'Spatial budgeting' },
+  isRequired: false,
+  totalBudget: 100,
+  unit: '€',
+  allocationDirection: 'increasing',
+  helperText: { fi: '', en: '' },
+  targets: [
+    {
+      key: 'target-bench',
+      name: { fi: 'Penkki', en: 'Bench' },
+      price: 30,
+      icon: {
+        svg: '<svg fill="currentColor"></svg>',
+        source: 'treds',
+        color: 'blue',
+      },
+    },
+    {
+      key: 'target-tree',
+      name: { fi: 'Puu', en: 'Tree' },
+      price: 50,
+    },
+    {
+      key: 'target-sign',
+      name: { fi: 'Kyltti', en: 'Sign' },
+      price: 0,
+    },
+  ],
 });

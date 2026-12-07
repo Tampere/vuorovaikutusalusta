@@ -1,5 +1,6 @@
 import {
   FileAnswer,
+  GeoBudgetTarget,
   LanguageCode,
   LocalizedText,
   MapLayer,
@@ -10,6 +11,7 @@ import { indexToAlpha } from '@src/utils';
 import { readFileSync, rmSync } from 'fs';
 import moment from 'moment';
 import { ogr2ogr } from 'ogr2ogr';
+import { findTarget } from './geoBudget';
 import { getAvailableMapLayers } from './map';
 import { getSurvey } from './survey';
 
@@ -24,6 +26,8 @@ interface DBAnswerEntry {
   details: {
     subjects?: LocalizedText[];
     classes?: LocalizedText[];
+    targets?: GeoBudgetTarget[];
+    unit?: string;
   };
   section_id: number;
   parent_section?: number;
@@ -63,6 +67,8 @@ interface AnswerEntry {
     subjects?: LocalizedText[];
     classes?: LocalizedText[];
     allowCustomAnswer?: boolean;
+    targets?: GeoBudgetTarget[];
+    unit?: string;
   };
   sectionId: number;
   parentSectionId?: number;
@@ -230,7 +236,26 @@ function geometryAnswerToFeature(answer: AnswerEntry, mapLayers: MapLayer[]) {
         answer.sectionIndex + 1
       }: ${answer.title?.['fi'] ?? ''}`,
       ['Näkyvät tasot']: mapLayerNames.join(', '),
+      ...(answer.type === 'geo-budgeting' &&
+        geoBudgetingFeatureProperties(answer)),
     },
+  };
+}
+
+/**
+ * Feature properties describing the placed target of a geo-budgeting answer
+ * @param answer Geo-budgeting answer entry (one placement)
+ */
+function geoBudgetingFeatureProperties(answer: AnswerEntry) {
+  const target = findTarget(
+    { targets: answer.details?.targets ?? [] },
+    answer.valueText,
+  );
+  return {
+    [tr.GeoBudgeting.target]:
+      target?.name?.['fi'] ?? tr.GeoBudgeting.removedTarget,
+    [tr.GeoBudgeting.price]: target?.price ?? null,
+    [tr.GeoBudgeting.unit]: answer.details?.unit ?? '',
   };
 }
 
@@ -722,7 +747,7 @@ async function getGeometryDBEntries(surveyId: number): Promise<AnswerEntry[]> {
         LEFT JOIN data.survey_page sp ON ps.survey_page_id = sp.id
         LEFT JOIN data.survey s ON sp.survey_id = s.id
         LEFT JOIN data.option opt ON opt.id = ae.value_option_id
-        WHERE (type = 'map' OR parent_section IS NOT NULL)
+        WHERE (type = 'map' OR type = 'geo-budgeting' OR parent_section IS NOT NULL)
           AND sub.unfinished_token IS NULL
           AND sub.survey_id = $1
           ORDER BY submission_id, ae.parent_entry_id ASC NULLS FIRST, section_index, opt.idx`,
@@ -984,6 +1009,43 @@ function createCSVHeaders(sectionMetadata: SectionHeader[]) {
           });
         });
         break;
+      case 'geo-budgeting': {
+        const sectionLabel = `${getSectionDetailsForHeader(
+          sectionHead,
+          predecessorIndexes,
+        )}: ${sectionHead.title?.['fi'] ?? ''}`;
+        // One column per target for the placement count
+        (sectionHead.details.targets ?? []).forEach(
+          (target: GeoBudgetTarget, index: number) => {
+            allHeaders.push({
+              [getHeaderKey(
+                sectionHead.pageIndex,
+                sectionHead.sectionIndex,
+                null,
+                index + 1,
+                sectionHead.predecessorSection,
+                predecessorIndexes,
+              )]: `${sectionLabel} - ${target.name?.['fi'] ?? ''} (${
+                tr.GeoBudgeting.pieces
+              })`,
+            });
+          },
+        );
+        // The used budget is stored under the section's own key
+        allHeaders.push({
+          [getHeaderKey(
+            sectionHead.pageIndex,
+            sectionHead.sectionIndex,
+            null,
+            null,
+            sectionHead.predecessorSection,
+            predecessorIndexes,
+          )]: `${sectionLabel} - ${tr.GeoBudgeting.budgetUsed}${
+            sectionHead.details.unit ? ` (${sectionHead.details.unit})` : ''
+          }`,
+        });
+        break;
+      }
       // Skip personal info headers (constructed separately)
       case 'personal-info':
         break;
@@ -1157,6 +1219,41 @@ function submissionAnswersToJson(
           ] = optionId ? sectionDetails?.optionTexts[String(optionId)] : '';
         });
         break;
+      case 'geo-budgeting': {
+        // Each row is a single placement - count placements per target and sum up the used budget
+        const targets: GeoBudgetTarget[] = sectionDetails.details.targets ?? [];
+        const targetKeys = targets.map((_target, index) =>
+          getHeaderKey(
+            sectionDetails.pageIndex,
+            answer.sectionIndex,
+            null,
+            index + 1,
+            sectionDetails.predecessorSection,
+            predecessorIndexes,
+          ),
+        );
+        const budgetKey = getHeaderKey(
+          sectionDetails.pageIndex,
+          answer.sectionIndex,
+          null,
+          null,
+          sectionDetails.predecessorSection,
+          predecessorIndexes,
+        );
+        targetKeys.forEach((key) => {
+          ret[key] = ret[key] ?? 0;
+        });
+        ret[budgetKey] = ret[budgetKey] ?? 0;
+
+        const targetIndex = targets.findIndex(
+          (target) => target.key === answer.valueText,
+        );
+        if (targetIndex >= 0) {
+          ret[targetKeys[targetIndex]] += 1;
+          ret[budgetKey] += targets[targetIndex].price ?? 0;
+        }
+        break;
+      }
       // numeric, free-text, slider
       default:
         ret[

@@ -1,4 +1,8 @@
-import { MarkerIconColor, SurveyMapQuestion } from '@interfaces/survey';
+import {
+  MarkerIconColor,
+  MarkerIconValue,
+  SurveyMapQuestion,
+} from '@interfaces/survey';
 
 /**
  * Colours available for single-colour (TREDS) marker icons.
@@ -40,4 +44,14 @@ export function resolveMarkerIconSvg(
 export function resolveMarkerIcon(question: SurveyMapQuestion) {
   const point = question?.featureStyles?.point;
   return resolveMarkerIconSvg(point?.markerIcon, point?.markerIconColor);
+}
+
+/**
+ * Resolves the SVG of a marker icon value (e.g. a geo-budgeting target icon) for rendering on a map
+ * @param value Marker icon value
+ */
+export function resolveMarkerIconValue(
+  value: MarkerIconValue | null | undefined,
+) {
+  return resolveMarkerIconSvg(value?.svg, value?.color);
 }

@@ -52,6 +52,7 @@ export function FollowUpSectionMenu({
       'categorized-checkbox': 'categorizedCheckboxQuestion',
       image: 'imageSection',
       map: 'mapQuestion',
+      'geo-budgeting': 'geoBudgetingQuestion',
       matrix: 'matrixQuestion',
       'multi-matrix': 'multiMatrixQuestion',
       numeric: 'numericQuestion',

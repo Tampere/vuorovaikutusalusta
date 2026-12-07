@@ -21,5 +21,15 @@
     "email": "Sähköpostiosoite",
     "phone": "Puhelinnumero",
     "address": "Osoite"
+  },
+  "GeoBudgeting": {
+    "target": "Kohde",
+    "price": "Hinta",
+    "unit": "Yksikkö",
+    "pieces": "kpl",
+    "total": "Yhteensä",
+    "budgetUsed": "Budjettia käytetty",
+    "removedTarget": "Poistettu kohde",
+    "visibleLayers": "Näkyvät tasot"
   }
 }

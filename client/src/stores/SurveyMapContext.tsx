@@ -15,7 +15,7 @@ import React, {
   useReducer,
   useRef,
 } from 'react';
-import { getPointMarkerSvg } from '@src/utils/markerIcon';
+import { getPointMarkerSvg, resolveMarkerIconSvg } from '@src/utils/markerIcon';
 import { useTranslations } from './TranslationContext';
 
 interface State {
@@ -364,9 +364,13 @@ export function useSurveyMap() {
           ] as any,
         );
       } else {
-        const markerIcon = getPointMarkerSvg(
-          feature.properties.question.featureStyles?.point,
-        );
+        // Geo-budgeting answers carry the icon of the placed target, other point answers use the question's icon
+        const markerIcon = feature.properties.markerIcon
+          ? resolveMarkerIconSvg(
+              feature.properties.markerIcon.svg,
+              feature.properties.markerIcon.color,
+            )
+          : getPointMarkerSvg(feature.properties.question.featureStyles?.point);
         const isCustomIcon = !!markerIcon;
         state.rpcChannel.postRequest('MapModulePlugin.AddMarkerRequest', [
           {

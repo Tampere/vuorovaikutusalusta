@@ -1,10 +1,12 @@
 import {
   AnswerEntry,
+  GeoBudgetingAnswer,
   LanguageCode,
   PersonalInfoAnswer,
   SectionOption,
   Survey,
   SurveyFollowUpSection,
+  SurveyGeoBudgetingQuestion,
   SurveyMapQuestion,
   SurveyMatrixQuestion,
   SurveyPageSection,
@@ -22,7 +24,8 @@ import {
   ScreenshotJobReturnData,
   getScreenshots,
 } from './screenshot';
-import { resolveMarkerIcon } from './markerIcon';
+import { findTarget, getTargetCounts, getUsedBudget } from './geoBudget';
+import { resolveMarkerIcon, resolveMarkerIconValue } from './markerIcon';
 import { getFile, getOptionsForSurvey } from './survey';
 
 const fonts = {
@@ -80,25 +83,19 @@ async function convertPdfToBuffer(pdf: typeof PDFDocument) {
   });
 }
 
-function findFollowUpMapQuestion(
+function findFollowUpSection(
   sections: SurveyPageSection[],
   entryId: number,
-): SurveyMapQuestion {
-  let followUpSectionIndex: number;
-  const sectionIndex = sections.findIndex((section) =>
-    section.followUpSections?.some((followUpSection, followUpIndex) => {
-      if (followUpSection.id === entryId) {
-        followUpSectionIndex = followUpIndex;
-        return true;
-      }
-      return false;
-    }),
-  );
-
-  // Entry id is already only for map questions
-  return sections[sectionIndex].followUpSections[
-    followUpSectionIndex
-  ] as SurveyMapQuestion;
+): SurveyPageSection | null {
+  for (const section of sections) {
+    const followUpSection = section.followUpSections?.find(
+      (followUpSection) => followUpSection.id === entryId,
+    );
+    if (followUpSection) {
+      return followUpSection;
+    }
+  }
+  return null;
 }
 
 function prepareMapAnswers(
@@ -106,8 +103,8 @@ function prepareMapAnswers(
   answerEntries: AnswerEntry[],
 ): ScreenshotJobData {
   return answerEntries
-    .filter(
-      (entry): entry is AnswerEntry & { type: 'map' } => entry.type === 'map',
+    .filter((entry): entry is AnswerEntry<'map' | 'geo-budgeting'> =>
+      ['map', 'geo-budgeting'].includes(entry.type),
     )
     .reduce(
       (jobData, entry) => {
@@ -120,12 +117,15 @@ function prepareMapAnswers(
               ),
           ),
         );
-        const question =
-          page.sections.find(
-            (section): section is SurveyMapQuestion =>
-              section.id === entry.sectionId,
-          ) ?? findFollowUpMapQuestion(page.sections, entry.sectionId);
-        const markerIcon = resolveMarkerIcon(question);
+        // Entry type matches the section type
+        const question = (page.sections.find(
+          (section) => section.id === entry.sectionId,
+        ) ?? findFollowUpSection(page.sections, entry.sectionId)) as
+          | SurveyMapQuestion
+          | SurveyGeoBudgetingQuestion;
+        if (!question) {
+          return jobData;
+        }
         return {
           ...jobData,
           answers: [
@@ -136,7 +136,16 @@ function prepareMapAnswers(
               feature: answer.geometry,
               visibleLayerIds: answer.mapLayers ?? page.sidebar.mapLayers,
               question,
-              markerIcon,
+              // Geo-budgeting answers are shown with the icon of the placed target
+              markerIcon:
+                question.type === 'geo-budgeting'
+                  ? resolveMarkerIconValue(
+                      findTarget(
+                        question,
+                        (answer as GeoBudgetingAnswer).targetKey,
+                      )?.icon,
+                    )
+                  : resolveMarkerIcon(question),
             })),
           ],
         };
@@ -484,6 +493,103 @@ function getContent(
                     language,
                   );
                 }),
+              ],
+            ],
+          };
+        }),
+      ];
+    }
+    case 'geo-budgeting': {
+      const question = section as SurveyGeoBudgetingQuestion;
+      const numberFormat = new Intl.NumberFormat(language, {
+        maximumFractionDigits: 2,
+      });
+      const formatAmount = (amount: number) =>
+        `${numberFormat.format(amount)} ${question.unit ?? ''}`.trim();
+      const counts = getTargetCounts(answerEntry.value);
+      const removedCount = answerEntry.value.filter(
+        (answer) => !findTarget(question, answer.targetKey),
+      ).length;
+      if (!answerEntry.value.length) {
+        return [heading, { text: '-', style }];
+      }
+      return [
+        heading,
+        {
+          ul: [
+            ...(question.targets ?? [])
+              .filter((target) => counts[target.key])
+              .map((target) => ({
+                text: `${target.name?.[language] ?? ''}: ${
+                  counts[target.key]
+                } × ${formatAmount(target.price ?? 0)} = ${formatAmount(
+                  counts[target.key] * (target.price ?? 0),
+                )}`,
+                style,
+              })),
+            ...(removedCount
+              ? [
+                  {
+                    text: `${tr.GeoBudgeting.removedTarget}: ${removedCount} ${tr.GeoBudgeting.pieces}`,
+                    style,
+                  },
+                ]
+              : []),
+          ],
+        },
+        {
+          text: `${tr.GeoBudgeting.total}: ${formatAmount(
+            getUsedBudget(question, answerEntry.value),
+          )} / ${formatAmount(question.totalBudget ?? 0)}`,
+          style,
+        },
+        ...answerEntry.value.map((answer, index) => {
+          const screenshot = screenshots.find(
+            (screenshot) =>
+              screenshot.sectionId === answerEntry.sectionId &&
+              screenshot.index === index,
+          );
+          const target = findTarget(question, answer.targetKey);
+          return {
+            columns: [
+              (screenshot
+                ? {
+                    image:
+                      'data:image/png;base64,' +
+                      screenshot.image.toString('base64'),
+                    width: 200,
+                    style,
+                  }
+                : { text: '', width: 200 }) as Content,
+              [
+                {
+                  text: `${tr.GeoBudgeting.target}:`,
+                  style: 'subQuestionTitle',
+                },
+                {
+                  text: `${
+                    target?.name?.[language] ?? tr.GeoBudgeting.removedTarget
+                  } (${index + 1}/${answerEntry.value.length})`,
+                  style: 'subQuestionAnswer',
+                },
+                {
+                  text: `${tr.GeoBudgeting.price}:`,
+                  style: 'subQuestionTitle',
+                },
+                {
+                  text: target ? formatAmount(target.price ?? 0) : '-',
+                  style: 'subQuestionAnswer',
+                },
+                {
+                  text: `${tr.GeoBudgeting.visibleLayers}:`,
+                  style: 'subQuestionTitle',
+                },
+                {
+                  text: !screenshot?.layerNames.length
+                    ? '-'
+                    : screenshot.layerNames.join(', '),
+                  style: 'subQuestionAnswer',
+                },
               ],
             ],
           };
