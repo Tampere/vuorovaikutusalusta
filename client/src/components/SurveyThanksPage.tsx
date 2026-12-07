@@ -116,12 +116,19 @@ export default function SurveyThanksPage({ survey, isTestSurvey }: Props) {
           margin: '0 auto',
         }}
       >
-        <div
-          style={{
+        <Box
+          sx={{
             flexGrow: !lowWidth ? 1 : 0,
             display: 'flex',
             flexDirection: 'column',
             justifyContent: hasImage ? 'end' : 'center',
+            // Lists would otherwise span the full width with centered text,
+            // leaving the bullet markers far away from their items
+            '& ul, & ol': {
+              alignSelf: 'center',
+              textAlign: 'left',
+              maxWidth: '100%',
+            },
           }}
         >
           <Typography variant="h5" component="h1">
@@ -130,7 +137,7 @@ export default function SurveyThanksPage({ survey, isTestSurvey }: Props) {
           <MarkdownViewer>
             {survey.thanksPage.text?.[surveyLanguage]}
           </MarkdownViewer>
-        </div>
+        </Box>
         {survey.thanksPage.imageName && (
           <Box
             position={'relative'}
