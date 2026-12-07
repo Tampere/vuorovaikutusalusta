@@ -42,5 +42,15 @@
     "exportEmail": "Respondent email",
     "exportPhone": "Respondent phone number",
     "exportAddress": "Respondent address"
+  },
+  "GeoBudgeting": {
+    "target": "Target",
+    "price": "Price",
+    "unit": "Unit",
+    "pieces": "pcs",
+    "total": "Total",
+    "budgetUsed": "Budget used",
+    "removedTarget": "Removed target",
+    "visibleLayers": "Visible layers"
   }
 }

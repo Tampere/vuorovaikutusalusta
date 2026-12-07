@@ -33,14 +33,18 @@ export type SurveyQuestion =
   | SurveyGroupedCheckboxQuestion
   | SurveyAttachmentQuestion
   | SurveyPersonalInfoQuestion
-  | SurveyCategorizedCheckboxQuestion;
+  | SurveyCategorizedCheckboxQuestion
+  | SurveyGeoBudgetingQuestion;
 
 /**
  * Subquestion type for map questions.
  *
- * Same as SurveyQuestion, but exclude recursive map questions.
+ * Same as SurveyQuestion, but exclude recursive map questions and other map-based questions.
  */
-export type SurveyMapSubQuestion = Exclude<SurveyQuestion, SurveyMapQuestion>;
+export type SurveyMapSubQuestion = Exclude<
+  SurveyQuestion,
+  SurveyMapQuestion | SurveyGeoBudgetingQuestion
+>;
 
 /**
  * Common fields for survey page sections
@@ -236,6 +240,42 @@ export interface SurveyMapQuestion extends CommonSurveyPageQuestion {
     };
   };
   subQuestions: SurveyMapSubQuestion[];
+}
+
+/**
+ * Direction in which a budget is presented to the respondent:
+ * - increasing: the used budget grows from zero
+ * - decreasing: the remaining budget shrinks from the total
+ */
+export type BudgetAllocationDirection = 'increasing' | 'decreasing';
+
+/**
+ * Target that can be placed on the map in a geo-budgeting question
+ */
+export interface GeoBudgetTarget {
+  /**
+   * Stable identifier of the target, referenced by answers.
+   * Not named `id`, because nested ids are nulled when a survey is copied.
+   */
+  key: string;
+  name: LocalizedText;
+  /**
+   * Price of a single placement, >= 0. Free targets can be placed without limit.
+   */
+  price: number;
+  icon?: MarkerIconValue;
+}
+
+/**
+ * Geo-budgeting question: the respondent places targets on the map until the budget runs out
+ */
+export interface SurveyGeoBudgetingQuestion extends CommonSurveyPageQuestion {
+  type: 'geo-budgeting';
+  totalBudget: number;
+  unit: string;
+  targets: GeoBudgetTarget[];
+  allocationDirection: BudgetAllocationDirection;
+  helperText?: LocalizedText;
 }
 
 /**
@@ -668,6 +708,21 @@ export interface MapQuestionAnswer {
   subQuestionAnswers: SurveyMapSubQuestionAnswer[];
 }
 
+/**
+ * A single target placement of a geo-budgeting question
+ */
+export interface GeoBudgetingAnswer {
+  /**
+   * Key of the placed target
+   */
+  targetKey: string;
+  geometry: GeoJSONWithCRS<GeoJSON.Feature<GeoJSON.Point>>;
+  /**
+   * Map layers visible when the target was placed
+   */
+  mapLayers: number[];
+}
+
 interface AnswerEntryByType {
   'free-text': {
     type: 'free-text';
@@ -721,6 +776,10 @@ interface AnswerEntryByType {
   'personal-info': {
     type: 'personal-info';
     value: PersonalInfoAnswer;
+  };
+  'geo-budgeting': {
+    type: 'geo-budgeting';
+    value: GeoBudgetingAnswer[];
   };
 }
 

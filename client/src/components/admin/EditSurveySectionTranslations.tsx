@@ -13,6 +13,7 @@ import RichTextEditor from '../RichTextEditor';
 import TranslationField from './TranslationField';
 import Box from '@mui/material/Box';
 import {
+  AddLocationAlt,
   CheckBox,
   FormatListNumbered,
   LibraryAddCheck,
@@ -75,6 +76,10 @@ const sectionIcons: {
   {
     type: 'map',
     icon: <Map />,
+  },
+  {
+    type: 'geo-budgeting',
+    icon: <AddLocationAlt />,
   },
   {
     type: 'sorting',
@@ -441,6 +446,44 @@ export default function EditSurveySectionTranslations({
             section={subquestion}
           />
         ))}
+      {section.type === 'geo-budgeting' && (
+        <div>
+          {section.targets?.map((target, targetIndex) => (
+            <TranslationField
+              key={target.key}
+              placeholder={getTranslationPlaceholder(
+                tr.GeoBudgetingQuestion.targetName,
+              )}
+              variant="standard"
+              value={target.name?.[languageCode] ?? ''}
+              onChange={(event) => {
+                const updatedTargets = [...section.targets];
+                updatedTargets[targetIndex] = {
+                  ...target,
+                  name: { ...target.name, [languageCode]: event.target.value },
+                };
+                onEdit({ ...section, targets: updatedTargets });
+              }}
+            />
+          ))}
+          {languages.some((lang) => section.helperText?.[lang]) && (
+            <RichTextEditor
+              value={section.helperText?.[languageCode] ?? ''}
+              missingValue={Boolean(!section.helperText?.[languageCode])}
+              placeholder={getTranslationPlaceholder(
+                tr.GeoBudgetingQuestion.helperText,
+              )}
+              onChange={(value) => {
+                onEdit({
+                  ...section,
+                  helperText: { ...section.helperText, [languageCode]: value },
+                });
+              }}
+              editorHeight={'100px'}
+            />
+          )}
+        </div>
+      )}
       {section.type === 'text' && (
         <>
           <RichTextEditor

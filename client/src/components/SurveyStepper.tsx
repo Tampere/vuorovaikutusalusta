@@ -1,7 +1,9 @@
 import {
   AnswerEntry,
+  GeoBudgetingAnswer,
   SubmissionInfo,
   Survey,
+  SurveyGeoBudgetingQuestion,
   SurveyMapQuestion,
   SurveyPage,
 } from '@interfaces/survey';
@@ -31,6 +33,7 @@ import { useSurveyAnswers } from '@src/stores/SurveyAnswerContext';
 import { useSurveyMap } from '@src/stores/SurveyMapContext';
 import { useToasts } from '@src/stores/ToastContext';
 import { useTranslations } from '@src/stores/TranslationContext';
+import { findTarget } from '@src/utils/geoBudget';
 import { getFullFilePath } from '@src/utils/path';
 import { request } from '@src/utils/request';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -235,35 +238,39 @@ export default function SurveyStepper({
     const mapQuestions = currentPage.sections
       .map((section) => [section, ...(section?.followUpSections ?? [])])
       .flat(1)
-      .filter((section) => section.type === 'map');
+      .filter(
+        (section): section is SurveyMapQuestion | SurveyGeoBudgetingQuestion =>
+          section.type === 'map' || section.type === 'geo-budgeting',
+      );
 
     // Reduce all geometries from map question answers into a feature collection
     return mapQuestions.reduce(
       (featureCollection, question) => {
         const answer = answers.find(
           (answer) => answer.sectionId === question.id,
-        ) as AnswerEntry & { type: 'map' };
+        ) as AnswerEntry<'map' | 'geo-budgeting'>;
+        const features: GeoJSON.Feature[] = (answer?.value ?? []).map(
+          (value, index) => ({
+            ...value.geometry,
+            // Add a unique index to prevent conflicts
+            id: `feature-${question.id}-${index}`,
+            // Pass entire question and answer index for reopening the answer dialog in edit mode
+            properties: {
+              question,
+              index,
+              // Geo-budgeting answers are shown with the icon of the placed target
+              ...(question.type === 'geo-budgeting' && {
+                markerIcon: findTarget(
+                  question,
+                  (value as GeoBudgetingAnswer).targetKey,
+                )?.icon,
+              }),
+            },
+          }),
+        );
         return {
           ...featureCollection,
-          features: [
-            ...featureCollection.features,
-            ...answer.value.reduce(
-              (features, value, index) => [
-                ...features,
-                {
-                  ...value.geometry,
-                  // Add a unique index to prevent conflicts
-                  id: `feature-${question.id}-${index}`,
-                  // Pass entires question and answer index for reopening the subquestion dialog in edit mode
-                  properties: {
-                    question,
-                    index,
-                  },
-                },
-              ],
-              [],
-            ),
-          ],
+          features: [...featureCollection.features, ...features],
         };
       },
       {
@@ -682,8 +689,8 @@ export default function SurveyStepper({
                     currentPage.sidebar.imageSize === 'original'
                       ? { margin: '0 auto' }
                       : currentPage.sidebar.imageSize === 'fitted'
-                      ? { margin: '0 auto', maxWidth: '100%' }
-                      : null
+                        ? { margin: '0 auto', maxWidth: '100%' }
+                        : null
                   }
                   aria-hidden={true}
                   alt={currentPage.sidebar?.imageAltText?.[surveyLanguage]}
@@ -866,8 +873,8 @@ export default function SurveyStepper({
                   currentPage.sidebar.type === 'image'
                     ? tr.SurveyStepper.closeImage
                     : currentPage.sidebar.type === 'map'
-                    ? tr.SurveyStepper.closeMap
-                    : ''
+                      ? tr.SurveyStepper.closeMap
+                      : ''
                 }
               >
                 <Close />

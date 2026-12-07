@@ -147,6 +147,8 @@ export function getSurveySectionTranslationKey(
       return 'numericQuestion';
     case 'map':
       return 'mapQuestion';
+    case 'geo-budgeting':
+      return 'geoBudgetingQuestion';
     case 'sorting':
       return 'sortingQuestion';
     case 'slider':

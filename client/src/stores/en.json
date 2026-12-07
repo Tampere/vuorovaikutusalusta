@@ -242,7 +242,8 @@
     "categorizedCheckboxQuestion": "Add categorized checkbox question",
     "imageSection": "Add image section",
     "documentSection": "Add document section",
-    "attachmentSection": "Add attachment section"
+    "attachmentSection": "Add attachment section",
+    "geoBudgetingQuestion": "Add spatial budgeting question"
   },
   "SliderQuestion": {
     "defaultMinLabel": "Strongly disagree",
@@ -266,6 +267,7 @@
     "imageSection": "Image section",
     "documentSection": "Document section",
     "attachmentSection": "Attachment section",
+    "geoBudgetingQuestion": "Spatial budgeting question",
     "question": "Question",
     "noSelection": "No selection"
   },
@@ -547,6 +549,34 @@
     "confirmClearAnswers": "Are you sure you want to clear all your map answers to this question?",
     "removeAnswer": "Remove answer",
     "confirmRemoveAnswer": "Are you sure you want to delete this answer?"
+  },
+  "GeoBudgetingQuestion": {
+    "totalBudget": "Total budget",
+    "unit": "Unit",
+    "targets": "Budget targets",
+    "targetName": "Target name",
+    "targetPrice": "Price per piece",
+    "targetIcon": "Icon",
+    "addTarget": "Add target",
+    "removeTarget": "Remove target",
+    "removeTargetConfirm": "The survey may already have answers. Markings placed for this target will show as a removed target in the answers. Do you really want to remove the target?",
+    "allocationDirection": "Budget allocation direction",
+    "allocationDirectionIncreasing": "Budget is filled (from zero upwards)",
+    "allocationDirectionDecreasing": "Budget is spent (from full to zero)",
+    "helperText": "Helper text",
+    "noMapSidebar": "The spatial budgeting question can only be answered when the page sidebar shows a map.",
+    "budget": "Budget",
+    "used": "Used",
+    "remaining": "Remaining",
+    "targetSelection": "Budget targets",
+    "placed": "{x} placed",
+    "notPlaced": "not placed",
+    "exceedsBudget": "exceeds the remaining budget",
+    "removedTarget": "Removed target",
+    "pieces": "pcs",
+    "budgetUsed": "Budget used",
+    "budgetExceeded": "The budget is exceeded.",
+    "removedTargetPlacements": "Some markings belong to removed targets. Remove them by clicking the marking on the map."
   },
   "SurveyMap": {
     "browsingInstructions": "Pan the map view with the arrow keys, zoom in and out using plus and minus keys.",

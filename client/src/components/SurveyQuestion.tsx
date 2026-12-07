@@ -1,6 +1,7 @@
 import type {
   AnswerEntry,
   FileAnswer,
+  GeoBudgetingAnswer,
   MapQuestionAnswer,
   PersonalInfoAnswer,
   Submission,
@@ -19,6 +20,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import AttachmentQuestion from './AttachmentQuestion';
 import CheckBoxQuestion from './CheckBoxQuestion';
 import FreeTextQuestion from './FreeTextQuestion';
+import GeoBudgetingQuestion from './GeoBudgetingQuestion';
 import GroupedCheckBoxQuestion from './GroupedCheckBoxQuestion';
 import MapQuestion from './MapQuestion';
 import MatrixQuestion from './MatrixQuestion';
@@ -70,8 +72,11 @@ function SurveyQuestion({
   );
 
   const validationErrors = useMemo(
-    () => (dirty || pageUnfinished ? getValidationErrors(question) : []),
-    [dirty, question, value, pageUnfinished],
+    () =>
+      !readOnly && (dirty || pageUnfinished)
+        ? getValidationErrors(question)
+        : [],
+    [dirty, question, value, pageUnfinished, readOnly],
   );
 
   return (
@@ -85,6 +90,7 @@ function SurveyQuestion({
       style={{ width: '100%' }}
       onBlur={(e: React.FocusEvent<HTMLFieldSetElement>) => {
         if (
+          !readOnly &&
           e.relatedTarget &&
           !e.currentTarget.contains(e.relatedTarget as Node) &&
           !dialogOpen &&
@@ -233,6 +239,23 @@ function SurveyQuestion({
         <MapQuestion
           value={value as MapQuestionAnswer[]}
           setDialogOpen={setDialogOpen}
+          onChange={(value) => {
+            updateAnswer({
+              sectionId: question.id,
+              type: question.type,
+              value,
+            });
+          }}
+          question={question}
+        />
+      )}
+      {/* Geo-budgeting question */}
+      {question.type === 'geo-budgeting' && (
+        <GeoBudgetingQuestion
+          value={value as GeoBudgetingAnswer[]}
+          setDialogOpen={setDialogOpen}
+          readOnly={readOnly}
+          validationErrors={validationErrors}
           onChange={(value) => {
             updateAnswer({
               sectionId: question.id,

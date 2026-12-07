@@ -42,5 +42,15 @@
     "exportEmail": "Vastaajan sähköposti",
     "exportPhone": "Vastaajan puhelinnumero",
     "exportAddress": "Vastaajan osoite"
+  },
+  "GeoBudgeting": {
+    "target": "Kohde",
+    "price": "Hinta",
+    "unit": "Yksikkö",
+    "pieces": "kpl",
+    "total": "Yhteensä",
+    "budgetUsed": "Budjettia käytetty",
+    "removedTarget": "Poistettu kohde",
+    "visibleLayers": "Näkyvät tasot"
   }
 }
