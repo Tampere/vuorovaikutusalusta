@@ -4,8 +4,10 @@
     "surveyAnswerExport": "Kyselyn vastausdatan lataus",
     "chooseFileFormat": "Valitse haluamasi tiedostomuodot",
     "download": "Lataa",
-    "errorDownloadingCSV": "CSV -tiedoston lataaminen epäonnistui",
-    "errorDownloadingGPKG": "GeoPackage -tiedoston lataaminen epäonnistui",
+    "answers": "Vastaukset",
+    "errorDownloadingCSV": "CSV-tiedoston lataaminen epäonnistui",
+    "errorDownloadingExcel": "Excel-tiedoston lataaminen epäonnistui",
+    "errorDownloadingGPKG": "GeoPackage-tiedoston lataaminen epäonnistui",
     "attachments": "Vastausliitteet",
     "personalInfo": "Sisällytä henkilötiedot"
   },

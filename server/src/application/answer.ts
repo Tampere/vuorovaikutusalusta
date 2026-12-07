@@ -12,6 +12,7 @@ import { readFileSync, rmSync } from 'fs';
 import moment from 'moment';
 import { ogr2ogr } from 'ogr2ogr';
 import { findTarget } from './geoBudget';
+import pgPromise from 'pg-promise';
 import { getAvailableMapLayers } from './map';
 import { getSurvey } from './survey';
 
@@ -69,6 +70,7 @@ interface AnswerEntry {
     allowCustomAnswer?: boolean;
     targets?: GeoBudgetTarget[];
     unit?: string;
+    allowEmptyAnswer?: boolean;
   };
   sectionId: number;
   parentSectionId?: number;
@@ -116,11 +118,7 @@ interface Feature {
  */
 interface CSVJson {
   headers: TextCell[];
-  submissions: {
-    [key: number]: TextCell[];
-    timeStamp: Date;
-    submissionLanguage: LanguageCode;
-  }[];
+  submissions: ReturnType<typeof createCSVSubmissions>;
 }
 
 /**
@@ -134,7 +132,7 @@ interface TypeDetails {
   predecessorSection?: number;
 }
 
-interface SubmissionPersonalInfo {
+export interface SubmissionPersonalInfo {
   submissionId: string;
   name: string | null;
   email: string | null;
@@ -159,14 +157,14 @@ interface SubmissionPersonalInfo {
 /**
  * Interface for section header
  */
-interface SectionHeader {
+export interface SectionHeader {
   optionId: number;
   optionIndex: number;
   text: LocalizedText;
   sectionId: number;
   title: LocalizedText;
   type: string;
-  details: JSON;
+  details: AnswerEntry['details'];
   parentSection: number;
   predecessorSection: number;
   groupName: LocalizedText;
@@ -182,8 +180,6 @@ interface SectionHeader {
  * @returns
  */
 function dbAnswerEntryRowsToAnswerEntries(rows: DBAnswerEntry[]) {
-  if (!rows) return null;
-
   return rows.map((row) => ({
     answerId: row.answer_id,
     pageIndex: row.page_index,
@@ -357,7 +353,7 @@ function dbEntriesToFeatures(
   );
 }
 
-function getPersonalInfoHeadersForCSV(
+export function getPersonalInfoHeadersForCSV(
   input: SubmissionPersonalInfo = null,
 ): string[] {
   if (!input) return [];
@@ -371,8 +367,8 @@ function getPersonalInfoHeadersForCSV(
 
   // Map asked custom questions to headers
   const customQuestionHeaders = input.details.customQuestions
-    .map((e) => e.label['fi'])
-    .filter((e) => e.length > 0); // Filter out answers that are too short
+    .filter((e) => e.ask)
+    .map((e) => e.label['fi']);
 
   return [...basicHeaders, ...customQuestionHeaders];
 }
@@ -382,7 +378,7 @@ function getPersonalInfoHeadersForCSV(
  * @param entries
  * @returns Promise resolving to csv formatted string
  */
-async function answerEntriesToCSV(
+export async function answerEntriesToCSV(
   entries?: CSVJson,
   personalInfoRows?: SubmissionPersonalInfo[],
 ): Promise<string> {
@@ -393,7 +389,7 @@ async function answerEntriesToCSV(
       ? getPersonalInfoHeadersForCSV(personalInfoRows[0])
       : [];
 
-  const basicHeaders = ['Vastaustunniste', 'Aikaleima', 'Vastauskieli'];
+  const basicHeaders = ['Vastaustunniste', 'Aikaleima (UTC)', 'Vastauskieli'];
   const allHeaders = [
     ...basicHeaders,
     ...personalInfoHeaders,
@@ -402,17 +398,20 @@ async function answerEntriesToCSV(
 
   let csvData = `${allHeaders.map((e) => `"${e}"`).toString()}\n`;
 
+  const personalInfoById = new Map(
+    (personalInfoRows ?? []).map((pi) => [String(pi.submissionId), pi]),
+  );
+  const submissionIds = new Set(submissions.map((s) => s.submissionId));
+
   for (let i = 0; i < submissions.length; ++i) {
     // Timestamp + submission language
-    csvData += `${Object.keys(submissions[i])[0]},${moment(
-      submissions[i].timeStamp,
-    ).format('DD-MM-YYYY HH:mm')},${submissions[i].submissionLanguage}`;
+    csvData += `${submissions[i].submissionId},${moment
+      .utc(submissions[i].timeStamp)
+      .format('DD-MM-YYYY HH:mm')},${submissions[i].submissionLanguage}`;
     csvData += ',';
 
     if (personalInfoRows && personalInfoRows.length > 0) {
-      const piRow = personalInfoRows.find(
-        (e) => e.submissionId == Object.keys(submissions[i])[0],
-      );
+      const piRow = personalInfoById.get(String(submissions[i].submissionId));
 
       csvData += [
         piRow.details.askName ? piRow.name : null,
@@ -430,8 +429,8 @@ async function answerEntriesToCSV(
 
     headers.forEach((headerObj, _index) => {
       for (const [headerKey, _headerValue] of Object.entries(headerObj)) {
-        csvData += Object.values(submissions[i])[0].hasOwnProperty(headerKey)
-          ? `"${Object.values(submissions[i])[0][headerKey]}"`
+        csvData += submissions[i].answers.hasOwnProperty(headerKey)
+          ? `"${submissions[i].answers[headerKey]}"`
           : '';
 
         csvData += ',';
@@ -451,13 +450,11 @@ async function answerEntriesToCSV(
 
   if (personalInfoRows) {
     csvData += personalInfoRows
-      .filter(
-        (pi) => !submissions.some((s) => Object.keys(s)[0] == pi.submissionId),
-      )
+      .filter((pi) => !submissionIds.has(Number(pi.submissionId)))
       .map((piSub) => {
-        let rowString = `${piSub.submissionId},${moment(piSub.timeStamp).format(
-          'DD-MM-YYYY HH:mm',
-        )},${piSub.language},`;
+        let rowString = `${piSub.submissionId},${moment
+          .utc(piSub.timeStamp)
+          .format('DD-MM-YYYY HH:mm')},${piSub.language},`;
 
         rowString += [
           piSub.details.askName ? piSub.name : null,
@@ -487,15 +484,12 @@ async function answerEntriesToCSV(
  * @param surveyId
  * @returns Promise resolving to csv formatted string
  */
-export async function getCSVFile(
-  surveyId: number,
-  withPersonalInfo = false,
-): Promise<string> {
+export async function getCSVFile(surveyId: number, withPersonalInfo = false) {
   const rows = await getAnswerDBEntries(surveyId);
   const personalInfoRows = withPersonalInfo
     ? await getPersonalInfosForSurvey(surveyId)
     : null;
-  if (!rows && !personalInfoRows) return null;
+  if (!rows.length && !personalInfoRows?.length) return null;
 
   return answerEntriesToCSV(
     await entriesToCSVFormat(rows, surveyId),
@@ -504,8 +498,11 @@ export async function getCSVFile(
 }
 
 /** Get decrypted personal info question answers entries for the given survey id */
-export async function getPersonalInfosForSurvey(surveyId: number) {
-  return getDb().manyOrNone<SubmissionPersonalInfo>(
+export async function getPersonalInfosForSurvey(
+  surveyId: number,
+  tx?: pgPromise.ITask<{}>,
+) {
+  return (tx || getDb()).manyOrNone<SubmissionPersonalInfo>(
     `
     SELECT
       pi.submission_id AS "submissionId",
@@ -677,8 +674,11 @@ function attachmentEntriesToFiles(rows: FileEntry[]) {
  * @param surveyId
  * @returns
  */
-async function getAnswerDBEntries(surveyId: number): Promise<AnswerEntry[]> {
-  const rows = (await getDb().manyOrNone(
+export async function getAnswerDBEntries(
+  surveyId: number,
+  tx?: pgPromise.ITask<{}>,
+): Promise<AnswerEntry[]> {
+  const rows = (await (tx || getDb()).manyOrNone(
     `
     SELECT
       ae.submission_id,
@@ -710,7 +710,6 @@ async function getAnswerDBEntries(surveyId: number): Promise<AnswerEntry[]> {
     [surveyId],
   )) as DBAnswerEntry[];
 
-  if (!rows || rows.length === 0) return null;
   return dbAnswerEntryRowsToAnswerEntries(rows);
 }
 
@@ -763,8 +762,11 @@ async function getGeometryDBEntries(surveyId: number): Promise<AnswerEntry[]> {
  * @param surveyId
  * @returns
  */
-async function getSectionHeaders(surveyId: number) {
-  const res = await getDb().manyOrNone<
+export async function getSectionHeaders(
+  surveyId: number,
+  tx?: pgPromise.ITask<{}>,
+) {
+  const res = await (tx || getDb()).manyOrNone<
     SectionHeader & { questionOrderIndex: number }
   >(
     `
@@ -835,7 +837,7 @@ async function getSectionHeaders(surveyId: number) {
  * @param optionIndex
  * @returns
  */
-function getHeaderKey(
+export function getHeaderKey(
   pageIndex: number,
   sectionIndex: number,
   groupIndex?: number,
@@ -855,7 +857,7 @@ function getHeaderKey(
   return key;
 }
 
-function getSectionDetailsForHeader(section, predecessorIndexes) {
+export function getSectionDetailsForHeader(section, predecessorIndexes) {
   if (section.predecessorSection) {
     const [pageIndex, _sectionIndex] =
       predecessorIndexes[section.predecessorSection].split('-');
@@ -867,25 +869,28 @@ function getSectionDetailsForHeader(section, predecessorIndexes) {
   return `s${section.pageIndex + 1}k${section.questionIndex + 1}`;
 }
 
+/** Map top-level section ids to "page-section" indexes, used to key follow-up sections */
+export function getPredecessorIndexes(sectionMetadata: SectionHeader[]) {
+  return sectionMetadata.reduce<Record<number, string>>(
+    (indexes, section) =>
+      section.predecessorSection
+        ? indexes
+        : {
+            ...indexes,
+            [section.sectionId]: `${section.pageIndex}-${section.sectionIndex}`,
+          },
+    {},
+  );
+}
+
 /**
  * Format headers for the CSV file
  * @param sectionMetadata
  * @returns
  */
-function createCSVHeaders(sectionMetadata: SectionHeader[]) {
+export function createCSVHeaders(sectionMetadata: SectionHeader[]) {
   // Used to get indexes of follow-up section parents
-  const predecessorIndexes: Record<number, string> = sectionMetadata.reduce(
-    (data, section) => {
-      if (!section.predecessorSection) {
-        return {
-          ...data,
-          [section.sectionId]: `${section.pageIndex}-${section.sectionIndex}`,
-        };
-      }
-      return data;
-    },
-    {},
-  );
+  const predecessorIndexes = getPredecessorIndexes(sectionMetadata);
 
   const indexesToSections = sectionMetadata.reduce((group, section) => {
     const { pageIndex, sectionIndex, predecessorSection } = section;
@@ -948,26 +953,32 @@ function createCSVHeaders(sectionMetadata: SectionHeader[]) {
       case 'multi-matrix':
         sectionHead.details.subjects.forEach(
           (subject: LocalizedText, idx: number) => {
-            sectionHead.details.classes.forEach(
-              (className: LocalizedText, index: number) => {
-                const key = getHeaderKey(
-                  sectionHead.pageIndex,
-                  sectionHead.sectionIndex,
-                  idx + 1,
-                  index + 1,
-                  sectionHead.predecessorSection,
+            [
+              ...sectionHead.details.classes.map(
+                (className: LocalizedText, index: number) => ({
+                  label: className['fi'],
+                  optionIndex: index + 1,
+                }),
+              ),
+              ...(sectionHead.details.allowEmptyAnswer
+                ? [{ label: 'EOS', optionIndex: -1 }]
+                : []),
+            ].forEach(({ label, optionIndex }) => {
+              const key = getHeaderKey(
+                sectionHead.pageIndex,
+                sectionHead.sectionIndex,
+                idx + 1,
+                optionIndex,
+                sectionHead.predecessorSection,
+                predecessorIndexes,
+              );
+              allHeaders.push({
+                [key]: `${getSectionDetailsForHeader(
+                  sectionHead,
                   predecessorIndexes,
-                );
-                allHeaders.push({
-                  [key]: `${getSectionDetailsForHeader(
-                    sectionHead,
-                    predecessorIndexes,
-                  )}: ${sectionHead.title['fi']} - ${subject['fi']} - ${
-                    className['fi']
-                  }`,
-                });
-              },
-            );
+                )}: ${sectionHead.title['fi']} - ${subject['fi']} - ${label}`,
+              });
+            });
           },
         );
         break;
@@ -1076,23 +1087,13 @@ function createCSVHeaders(sectionMetadata: SectionHeader[]) {
  * @param sectionMetadata
  * @returns
  */
-function createCSVSubmissions(
+export function createCSVSubmissions(
   answerEntries: AnswerEntry[],
   sectionMetadata: SectionHeader[],
+  formatText = (text: string) => text,
 ) {
   // Used to get indexes of follow-up section parents
-  const predecessorIndexes: Record<number, string> = sectionMetadata.reduce(
-    (data, section) => {
-      if (!section.predecessorSection) {
-        return {
-          ...data,
-          [section.sectionId]: `${section.pageIndex}-${section.sectionIndex}`,
-        };
-      }
-      return data;
-    },
-    {},
-  );
+  const predecessorIndexes = getPredecessorIndexes(sectionMetadata);
   const sectionIdToDetails = sectionMetadata.reduce((group, section) => {
     const { sectionId, optionId, text } = section;
     group[sectionId] = {
@@ -1116,23 +1117,19 @@ function createCSVSubmissions(
     return group;
   }, {});
 
-  const allAnswers = [];
-
-  Object.entries(answersToSubmissionId).forEach(
-    ([key, value]: [string, AnswerEntry[]]) => {
-      allAnswers.push({
-        [key]: submissionAnswersToJson(
-          value,
-          sectionIdToDetails,
-          predecessorIndexes,
-        ),
-        timeStamp: value[0].createdAt,
-        submissionLanguage: value[0].submissionLanguage,
-      });
-    },
+  return Object.entries(answersToSubmissionId).map(
+    ([key, value]: [string, AnswerEntry[]]) => ({
+      submissionId: Number(key),
+      answers: submissionAnswersToJson(
+        value,
+        sectionIdToDetails,
+        predecessorIndexes,
+        formatText,
+      ),
+      timeStamp: value[0].createdAt,
+      submissionLanguage: value[0].submissionLanguage,
+    }),
   );
-
-  return allAnswers;
 }
 
 /**
@@ -1145,6 +1142,7 @@ function submissionAnswersToJson(
   answerEntries: AnswerEntry[],
   sectionIdToDetails,
   predecessorIndexes,
+  formatText: (text: string) => string,
 ) {
   const ret = {};
 
@@ -1265,7 +1263,7 @@ function submissionAnswersToJson(
             sectionDetails.predecessorSection,
             predecessorIndexes,
           )
-        ] = getValue(answer, sectionDetails.type);
+        ] = getValue(answer, sectionDetails.type, formatText);
         break;
     }
   });
@@ -1273,14 +1271,22 @@ function submissionAnswersToJson(
   return ret;
 }
 
-function getValue(answer: AnswerEntry, answerType: string) {
+function getValue(
+  answer: AnswerEntry,
+  answerType: string,
+  formatText: (text: string) => string,
+) {
   switch (answerType) {
     case 'slider':
     case 'numeric':
       return answer.valueNumeric;
     case 'free-text':
-      return answer.valueText.replace(/\r?\n/g, '').replace(/,/g, '');
+      return formatText(answer.valueText);
   }
+}
+
+function sanitizeCSVText(text: string) {
+  return text.replace(/\r?\n/g, ' ').replace(/,/g, '');
 }
 
 /**
@@ -1291,13 +1297,15 @@ function getValue(answer: AnswerEntry, answerType: string) {
 async function entriesToCSVFormat(
   answerEntries: AnswerEntry[],
   surveyId: number,
-): Promise<CSVJson | undefined> {
-  if (!answerEntries) return;
-
+): Promise<CSVJson> {
   const sectionMetadata = await getSectionHeaders(surveyId);
 
   return {
     headers: createCSVHeaders(sectionMetadata),
-    submissions: createCSVSubmissions(answerEntries, sectionMetadata),
+    submissions: createCSVSubmissions(
+      answerEntries,
+      sectionMetadata,
+      sanitizeCSVText,
+    ),
   };
 }
