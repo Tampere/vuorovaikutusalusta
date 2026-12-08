@@ -7,7 +7,12 @@ import {
 import { Feature, LineString, Point, Polygon } from 'geojson';
 import parseCSSColor from 'parse-css-color';
 import logger from '@src/logger';
-import puppeteer, { Browser, BrowserContext, Page } from 'puppeteer';
+import puppeteer, {
+  Browser,
+  BrowserContext,
+  Page,
+  TimeoutError,
+} from 'puppeteer';
 import { getAvailableMapLayers } from './map';
 
 /**
@@ -19,6 +24,11 @@ declare const Oskari: any;
 const networkIdleTimeout = process.env.PUPPETEER_NETWORK_IDLE_TIMEOUT
   ? Number(process.env.PUPPETEER_NETWORK_IDLE_TIMEOUT)
   : 10000;
+
+/** Max time for loading the map page - Oskari can be slow to load on low-end servers */
+const navigationTimeout = process.env.PUPPETEER_NAVIGATION_TIMEOUT
+  ? Number(process.env.PUPPETEER_NAVIGATION_TIMEOUT)
+  : 120000;
 
 export interface ScreenshotJobData {
   mapUrl: string;
@@ -111,8 +121,28 @@ async function generateScreenshots({
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/69.0.3497.100 Safari/537.36',
   );
 
-  page.setViewport({ width: 800, height: 600, deviceScaleFactor: 1 });
-  await page.goto(mapUrl, { waitUntil: 'networkidle0' });
+  await page.setViewport({ width: 800, height: 600, deviceScaleFactor: 1 });
+  const start = Date.now();
+  try {
+    await page.goto(mapUrl, {
+      waitUntil: 'networkidle0',
+      timeout: navigationTimeout,
+    });
+  } catch (error) {
+    // The network might never become fully idle (e.g. map tiles keep loading) - continue if Oskari is ready
+    if (!(error instanceof TimeoutError)) {
+      throw error;
+    }
+    logger.warn(`Map page network did not become idle: ${error.message}`);
+  }
+  // Wait until Oskari is ready to handle the requests used below
+  await page.waitForFunction(
+    () =>
+      typeof Oskari !== 'undefined' &&
+      Oskari.getSandbox?.()?.hasHandler?.('MapModulePlugin.AddMarkerRequest'),
+    { timeout: navigationTimeout, polling: 500 },
+  );
+  logger.debug(`Map page loaded in ${Date.now() - start} ms`);
 
   // Open the index map if enabled
   await page.evaluate(() => {
