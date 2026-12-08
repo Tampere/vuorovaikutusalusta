@@ -210,6 +210,10 @@ async function start() {
   app.use((error: HttpResponseError, _req, res, _next) => {
     logger.error(`Request error: ${error.message}`);
     console.error(error);
+    // Response might have already been sent (e.g. errors in background tasks)
+    if (res.headersSent) {
+      return;
+    }
     res.status(error.status || 500);
     res.json({
       message: error.message,

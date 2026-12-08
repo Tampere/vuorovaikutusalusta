@@ -16,6 +16,7 @@ import { sendSubmissionReport } from '@src/email/submission-report';
 import { sendSurveyRegistrationEmail } from '@src/email/survey-registration';
 import { sendUnfinishedSubmissionLink } from '@src/email/unfinished-submission';
 import { BadRequestError, ForbiddenError, NotFoundError } from '@src/error';
+import logger from '@src/logger';
 import { validateRequest } from '@src/utils';
 import { Router } from 'express';
 import asyncHandler from 'express-async-handler';
@@ -154,44 +155,52 @@ router.post(
       return;
     }
 
-    // Generate the PDF
-    const pdfFile = await generatePdf(
-      survey,
-      { id: submissionId, timestamp },
-      survey.email.includePersonalInfo
-        ? answerEntries
-        : answerEntries.filter(
-            (entry: AnswerEntry) => entry.type !== 'personal-info',
-          ),
-      answerLanguage,
-    );
-
-    // Send the report to the submitter, if they provided their email address
-    const submissionInfo: SubmissionInfo = req.body.info;
-    if (submissionInfo?.email) {
-      sendSubmissionReport({
-        to: submissionInfo.email,
-        language: answerLanguage,
+    // Errors can't be passed on anymore, as the response has already been sent
+    try {
+      // Generate the PDF
+      const pdfFile = await generatePdf(
         survey,
-        pdfFile,
-        submissionId,
-        answerEntries,
-        includeAttachments: false,
+        { id: submissionId, timestamp },
+        survey.email.includePersonalInfo
+          ? answerEntries
+          : answerEntries.filter(
+              (entry: AnswerEntry) => entry.type !== 'personal-info',
+            ),
+        answerLanguage,
+      );
+
+      // Send the report to the submitter, if they provided their email address
+      const submissionInfo: SubmissionInfo = req.body.info;
+      if (submissionInfo?.email) {
+        sendSubmissionReport({
+          to: submissionInfo.email,
+          language: answerLanguage,
+          survey,
+          pdfFile,
+          submissionId,
+          answerEntries,
+          includeAttachments: false,
+        });
+      }
+
+      // Send the report to all auto send recipients
+      (survey.email?.autoSendTo ?? []).map((email) => {
+        sendSubmissionReport({
+          to: email,
+          language: answerLanguage,
+          survey,
+          pdfFile,
+          submissionId,
+          answerEntries,
+          includeAttachments: true,
+        });
       });
+    } catch (error) {
+      logger.error(
+        `Failed to send submission report for submission ${submissionId}: ${error}`,
+      );
+      console.error(error);
     }
-
-    // Send the report to all auto send recipients
-    (survey.email?.autoSendTo ?? []).map((email) => {
-      sendSubmissionReport({
-        to: email,
-        language: answerLanguage,
-        survey,
-        pdfFile,
-        submissionId,
-        answerEntries,
-        includeAttachments: true,
-      });
-    });
   }),
 );
 
