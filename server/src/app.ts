@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import * as path from 'path';
 import { createServer } from 'vite';
-import { initializePuppeteerCluster } from './application/screenshot';
+import { initializeScreenshotBrowser } from './application/screenshot';
 import { getSurveyTitle } from './application/survey';
 import { configureAuth, configureMockAuth, ensureAuthenticated } from './auth';
 import { getDb, initializeDatabase, migrateUp } from './database';
@@ -98,8 +98,8 @@ async function start() {
     });
   }
 
-  // Start up Puppeteer cluster for taking screenshots
-  await initializePuppeteerCluster();
+  // Start up the browser for taking screenshots
+  await initializeScreenshotBrowser();
 
   // Add compression
   app.use(compression());
