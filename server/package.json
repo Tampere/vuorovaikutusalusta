@@ -69,7 +69,6 @@
     "pg-promise": "^11.14.0",
     "pug": "^3.0.3",
     "puppeteer": "^24.10.2",
-    "puppeteer-cluster": "^0.24.0",
     "sharp": "^0.35.5",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",

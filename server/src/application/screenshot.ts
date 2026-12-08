@@ -6,8 +6,8 @@ import {
 } from '@interfaces/survey';
 import { Feature, LineString, Point, Polygon } from 'geojson';
 import parseCSSColor from 'parse-css-color';
-import { Page } from 'puppeteer';
-import { Cluster } from 'puppeteer-cluster';
+import logger from '@src/logger';
+import puppeteer, { Browser, BrowserContext, Page } from 'puppeteer';
 import { getAvailableMapLayers } from './map';
 
 /**
@@ -15,8 +15,6 @@ import { getAvailableMapLayers } from './map';
  * Puppeteer's evaluation context.
  */
 declare const Oskari: any;
-
-let cluster: Cluster<ScreenshotJobData, ScreenshotJobReturnData[]>;
 
 const networkIdleTimeout = process.env.PUPPETEER_NETWORK_IDLE_TIMEOUT
   ? Number(process.env.PUPPETEER_NETWORK_IDLE_TIMEOUT)
@@ -232,41 +230,179 @@ async function generateScreenshots({
   return returnData;
 }
 
+/** How many screenshot jobs can be run at the same time */
+const maxConcurrency = process.env.PUPPETEER_CLUSTER_MAX_CONCURRENCY
+  ? Number(process.env.PUPPETEER_CLUSTER_MAX_CONCURRENCY)
+  : 2;
+/** Max time for launching the browser */
+const browserLaunchTimeout = 60000;
+/** Max time for opening a new browser context & page */
+const pageOpenTimeout = 30000;
+/** Max time for closing the browser before its process is killed */
+const browserCloseTimeout = 5000;
+/** Max time for a single screenshot job */
+const jobTimeout = 600000;
+
+const browserLaunchOptions = {
+  defaultViewport: null,
+  args: [
+    '--no-sandbox',
+    '--disable-dev-shm-usage',
+    '--disable-setuid-sandbox',
+    '--disable-accelerated-2d-canvas',
+    '--no-first-run',
+    '--no-zygote',
+    '--proxy-server=direct://',
+    '--proxy-bypass-list=*',
+  ],
+};
+
+let browser: Browser | null = null;
+let browserLaunch: Promise<Browser> | null = null;
+
+let activeJobs = 0;
+const jobQueue: (() => void)[] = [];
+
 /**
- * Initializes Puppeteer cluster for taking screenshots of the map answer entries.
- * @returns
+ * Rejects if the promise doesn't settle within given time
  */
-export async function initializePuppeteerCluster() {
-  if (cluster) {
+async function withTimeout<T>(
+  promise: Promise<T>,
+  timeout: number,
+  description: string,
+) {
+  let timer: NodeJS.Timeout;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () =>
+            reject(new Error(`${description} timed out after ${timeout} ms`)),
+          timeout,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Closes the current browser. If it doesn't close in time, its process is killed
+ * so that hung Chromium processes don't pile up.
+ */
+async function closeBrowser() {
+  const currentBrowser = browser;
+  browser = null;
+  if (!currentBrowser) {
     return;
   }
+  try {
+    await withTimeout(
+      currentBrowser.close(),
+      browserCloseTimeout,
+      'Closing browser',
+    );
+  } catch (error) {
+    logger.warn(`Unable to close browser, killing the process: ${error}`);
+    currentBrowser.process()?.kill('SIGKILL');
+  }
+}
 
-  // How many puppeteer instances to use?
-  const maxConcurrency = process.env.PUPPETEER_CLUSTER_MAX_CONCURRENCY
-    ? Number(process.env.PUPPETEER_CLUSTER_MAX_CONCURRENCY)
-    : 2;
+/**
+ * Returns the shared browser, (re)launching it if needed.
+ */
+async function getBrowser() {
+  if (browser?.connected) {
+    return browser;
+  }
+  if (!browserLaunch) {
+    browserLaunch = (async () => {
+      await closeBrowser();
+      const start = Date.now();
+      const newBrowser = await withTimeout(
+        puppeteer.launch(browserLaunchOptions),
+        browserLaunchTimeout,
+        'Launching browser',
+      );
+      newBrowser.on('disconnected', () => {
+        if (browser === newBrowser) {
+          logger.warn('Screenshot browser disconnected');
+          browser = null;
+        }
+      });
+      logger.debug(`Launched screenshot browser in ${Date.now() - start} ms`);
+      browser = newBrowser;
+      return newBrowser;
+    })().finally(() => {
+      browserLaunch = null;
+    });
+  }
+  return browserLaunch;
+}
 
-  // Launch and assign the cluster
-  cluster = await Cluster.launch({
-    concurrency: Cluster.CONCURRENCY_CONTEXT,
-    maxConcurrency,
-    timeout: 600000,
-    puppeteerOptions: {
-      defaultViewport: null,
-      args: [
-        '--no-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-setuid-sandbox',
-        '--disable-accelerated-2d-canvas',
-        '--no-first-run',
-        '--no-zygote',
-        '--proxy-server=direct://',
-        '--proxy-bypass-list=*',
-      ],
-    },
-  });
-  // Assign the screenshot task to the cluster
-  await cluster.task(generateScreenshots);
+/**
+ * Opens a new page in an isolated browser context. Restarts the browser and tries once more on failure.
+ */
+async function openPage() {
+  for (let attempt = 1; ; attempt++) {
+    let context: BrowserContext | null = null;
+    try {
+      const currentBrowser = await getBrowser();
+      context = await withTimeout(
+        currentBrowser.createBrowserContext(),
+        pageOpenTimeout,
+        'Creating browser context',
+      );
+      const page = await withTimeout(
+        context.newPage(),
+        pageOpenTimeout,
+        'Opening page',
+      );
+      return { context, page };
+    } catch (error) {
+      context?.close().catch(() => {});
+      if (attempt >= 2) {
+        throw error;
+      }
+      logger.warn(`Unable to open browser page, restarting browser: ${error}`);
+      await closeBrowser();
+    }
+  }
+}
+
+/**
+ * Waits until the job can be run within the concurrency limit
+ */
+async function acquireJobSlot() {
+  if (activeJobs < maxConcurrency) {
+    activeJobs += 1;
+    return;
+  }
+  // The slot is handed over directly from the finishing job
+  await new Promise<void>((resolve) => jobQueue.push(resolve));
+}
+
+function releaseJobSlot() {
+  const next = jobQueue.shift();
+  if (next) {
+    next();
+  } else {
+    activeJobs -= 1;
+  }
+}
+
+/**
+ * Launches the browser used for taking screenshots of the map answer entries.
+ * Failure is not fatal, as the browser is relaunched when needed.
+ */
+export async function initializeScreenshotBrowser() {
+  try {
+    await getBrowser();
+  } catch (error) {
+    logger.error(`Unable to launch screenshot browser: ${error}`);
+  }
 }
 
 /**
@@ -275,13 +411,33 @@ export async function initializePuppeteerCluster() {
  * @returns Screenshot images
  */
 export async function getScreenshots(jobData: ScreenshotJobData) {
-  if (!cluster) {
-    throw new Error('Puppeteer cluster not initialized');
-  }
   // Don't bother starting Puppeteer if there are no map answers
   if (!jobData.answers.length) {
     return [];
   }
-  const images = await cluster.execute(jobData);
-  return images;
+  await acquireJobSlot();
+  try {
+    const { context, page } = await openPage();
+    try {
+      return await withTimeout(
+        generateScreenshots({ page, data: jobData }),
+        jobTimeout,
+        'Taking screenshots',
+      );
+    } catch (error) {
+      // A hung or crashed browser is restarted for the next job
+      if (!browser?.connected || String(error).includes('timed out')) {
+        await closeBrowser();
+      }
+      throw error;
+    } finally {
+      await withTimeout(
+        context.close(),
+        browserCloseTimeout,
+        'Closing browser context',
+      ).catch(() => {});
+    }
+  } finally {
+    releaseJobSlot();
+  }
 }
