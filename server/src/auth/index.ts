@@ -168,7 +168,12 @@ export function ensureSurveyGroupAccess(surveyIdIdentifier: string = 'id') {
         return next();
       }
 
-      if (userCanEditSurvey(req.user, Number(req.params[surveyIdIdentifier]))) {
+      if (
+        await userCanEditSurvey(
+          req.user,
+          Number(req.params[surveyIdIdentifier]),
+        )
+      ) {
         return next();
       }
 
