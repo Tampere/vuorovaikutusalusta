@@ -249,9 +249,10 @@ export default function GeoBudgetingQuestion({
           justifyContent: 'flex-start',
           textTransform: 'none',
           textAlign: 'left',
+          // Dim only the icon and the texts, so that the count badge keeps its style
           ...(isDisabled && {
-            opacity: 0.5,
-            '& img': { filter: 'grayscale(100%)' },
+            '& img': { opacity: 0.5, filter: 'grayscale(100%)' },
+            '& .geo-budget-target-text': { opacity: 0.5 },
           }),
         }}
       >
@@ -262,7 +263,10 @@ export default function GeoBudgetingQuestion({
             alt=""
           />
         </Badge>
-        <Box sx={{ marginLeft: '1rem', textAlign: 'left' }}>
+        <Box
+          className="geo-budget-target-text"
+          sx={{ marginLeft: '1rem', textAlign: 'left' }}
+        >
           <Typography>{name}</Typography>
           <Typography variant="body2" color="text.secondary">
             {format(price)}
