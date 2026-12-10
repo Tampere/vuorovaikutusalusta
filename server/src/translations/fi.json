@@ -1,5 +1,6 @@
 {
   "timestamp": "Aikaleima (UTC)",
+  "submissionReportFailed": "Kiitos, kun vastasit kyselyyn Tampereen kaupungin kyselypalvelussa. Vastauksesi on tallentunut kyselyn tekijöille. Kyselypalvelussa olevan tilapäisen virhetilanteen vuoksi vastauksistasi ei valitettavasi pystytty koostamaan kopiota pdf-raportiksi.",
   "noReply": "Tämä on automaattisesti luotu viesti. Älä vastaa tähän viestiin.",
   "somethingElse": "Joku muu, mikä",
   "question": "Kysymys",

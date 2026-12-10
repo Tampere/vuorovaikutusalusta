@@ -1,4 +1,9 @@
-import { AnswerEntry, SubmissionInfo } from '@interfaces/survey';
+import {
+  AnswerEntry,
+  LanguageCode,
+  SubmissionInfo,
+  Survey,
+} from '@interfaces/survey';
 import { generatePdf } from '@src/application/pdf-generator';
 import {
   createSurveySubmission,
@@ -12,7 +17,15 @@ import {
   registerSubmitterToSurvey,
   validateRegistrationForSubmission,
 } from '@src/application/survey';
-import { sendSubmissionReport } from '@src/email/submission-report';
+import {
+  recordReportFailure,
+  ReportRecipientType,
+  sanitizeErrorMessage,
+} from '@src/application/submission-report-failure';
+import {
+  sendSubmissionReport,
+  sendSubmissionReportFailedNotice,
+} from '@src/email/submission-report';
 import { sendSurveyRegistrationEmail } from '@src/email/survey-registration';
 import { sendUnfinishedSubmissionLink } from '@src/email/unfinished-submission';
 import { BadRequestError, ForbiddenError, NotFoundError } from '@src/error';
@@ -147,62 +160,140 @@ router.post(
       false,
       answerLanguage,
     );
-    // We are done with this request - start sending the emails in the background
+    const submissionInfo: SubmissionInfo = req.body.info;
+    const submitterEmail =
+      survey.email.enabled && submissionInfo?.email
+        ? submissionInfo.email
+        : null;
+
+    // Answers are saved - respond immediately and generate & send the reports in the background
     res.status(201).send();
 
-    // Return if email is not enabled for this survey
     if (!survey.email.enabled) {
       return;
     }
 
-    // Errors can't be passed on anymore, as the response has already been sent
     try {
-      // Generate the PDF
-      const pdfFile = await generatePdf(
+      await sendSubmissionReports({
         survey,
-        { id: submissionId, timestamp },
-        survey.email.includePersonalInfo
-          ? answerEntries
-          : answerEntries.filter(
-              (entry: AnswerEntry) => entry.type !== 'personal-info',
-            ),
+        submissionId,
+        timestamp,
+        answerEntries,
         answerLanguage,
-      );
-
-      // Send the report to the submitter, if they provided their email address
-      const submissionInfo: SubmissionInfo = req.body.info;
-      if (submissionInfo?.email) {
-        sendSubmissionReport({
-          to: submissionInfo.email,
-          language: answerLanguage,
-          survey,
-          pdfFile,
-          submissionId,
-          answerEntries,
-          includeAttachments: false,
-        });
-      }
-
-      // Send the report to all auto send recipients
-      (survey.email?.autoSendTo ?? []).map((email) => {
-        sendSubmissionReport({
-          to: email,
-          language: answerLanguage,
-          survey,
-          pdfFile,
-          submissionId,
-          answerEntries,
-          includeAttachments: true,
-        });
+        submitterEmail,
       });
     } catch (error) {
+      // Should not happen, but the response has already been sent - just log it
       logger.error(
-        `Failed to send submission report for submission ${submissionId}: ${error}`,
+        `Unexpected error sending submission reports for submission ${submissionId}: ${error}`,
       );
-      console.error(error);
     }
   }),
 );
+
+/**
+ * Generates the submission report PDF and sends it to the submitter and auto send recipients.
+ * Failures are recorded to the database. If the PDF can't be generated, the submitter
+ * is notified by email instead (if that fails too, it is only logged).
+ */
+async function sendSubmissionReports({
+  survey,
+  submissionId,
+  timestamp,
+  answerEntries,
+  answerLanguage,
+  submitterEmail,
+}: {
+  survey: Survey;
+  submissionId: number;
+  timestamp: Date;
+  answerEntries: AnswerEntry[];
+  answerLanguage: LanguageCode;
+  submitterEmail: string | null;
+}) {
+  const autoSendTo = survey.email?.autoSendTo ?? [];
+
+  // Generate the PDF
+  let pdfFile: Buffer;
+  try {
+    pdfFile = await generatePdf(
+      survey,
+      { id: submissionId, timestamp },
+      survey.email.includePersonalInfo
+        ? answerEntries
+        : answerEntries.filter(
+            (entry: AnswerEntry) => entry.type !== 'personal-info',
+          ),
+      answerLanguage,
+    );
+  } catch (error) {
+    logger.error(
+      `Error generating submission report PDF for submission ${submissionId}: ${sanitizeErrorMessage(String(error))}`,
+    );
+    const recipientTypes: ReportRecipientType[] = [
+      ...(submitterEmail ? (['submitter'] as const) : []),
+      ...(autoSendTo.length > 0 ? (['auto_send'] as const) : []),
+    ];
+    await Promise.all(
+      recipientTypes.map((recipientType) =>
+        recordReportFailure({
+          submissionId,
+          surveyId: survey.id,
+          recipientType,
+          stage: 'pdf',
+          error,
+        }),
+      ),
+    );
+    // Let the submitter know that the report couldn't be created.
+    // If this fails too, just record it - no further attempts to reach the submitter.
+    if (submitterEmail) {
+      try {
+        await sendSubmissionReportFailedNotice({
+          to: submitterEmail,
+          language: answerLanguage,
+          survey,
+          submissionId,
+        });
+      } catch (error) {
+        await recordReportFailure({
+          submissionId,
+          surveyId: survey.id,
+          recipientType: 'submitter',
+          stage: 'notice',
+          error,
+        });
+      }
+    }
+    return;
+  }
+
+  const send = (to: string, recipientType: ReportRecipientType) =>
+    sendSubmissionReport({
+      to,
+      language: answerLanguage,
+      survey,
+      pdfFile,
+      submissionId,
+      answerEntries,
+      includeAttachments: recipientType === 'auto_send',
+    }).catch((error) =>
+      recordReportFailure({
+        submissionId,
+        surveyId: survey.id,
+        recipientType,
+        stage: 'send',
+        error,
+      }),
+    );
+
+  await Promise.all([
+    // Send the report to the submitter, if they provided their email address
+    ...(submitterEmail ? [send(submitterEmail, 'submitter')] : []),
+    // Send the report to all auto send recipients
+    ...autoSendTo.map((email) => send(email, 'auto_send')),
+  ]);
+}
 
 /**
  * Endpoint for saving an unfinished submission
