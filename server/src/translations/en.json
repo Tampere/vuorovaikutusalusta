@@ -1,5 +1,6 @@
 {
   "timestamp": "Timestamp (UTC)",
+  "submissionReportFailed": "Thank you for responding to the survey in the City of Tampere survey service. Your answers have been saved for the survey authors. Unfortunately, due to a temporary error in the survey service, a copy of your answers could not be compiled into a PDF report.",
   "noReply": "This is an automatically generated email. Please do not reply to this message.",
   "somethingElse": "Something else, what",
   "question": "Question",
