@@ -2,7 +2,7 @@ import { getDb } from '@src/database';
 import logger from '@src/logger';
 
 export type ReportRecipientType = 'submitter' | 'auto_send';
-export type ReportFailureStage = 'pdf' | 'send';
+export type ReportFailureStage = 'pdf' | 'send' | 'notice';
 
 const MAX_ERROR_MESSAGE_LENGTH = 1000;
 

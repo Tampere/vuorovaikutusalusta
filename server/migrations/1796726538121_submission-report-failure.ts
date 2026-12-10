@@ -11,7 +11,9 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
       submission_id INT REFERENCES data.submission(id) ON DELETE CASCADE,
       survey_id INT NOT NULL REFERENCES data.survey(id) ON DELETE CASCADE,
       recipient_type TEXT NOT NULL CHECK (recipient_type IN ('submitter', 'auto_send')),
-      stage TEXT NOT NULL CHECK (stage IN ('pdf', 'send')),
+      -- pdf = PDF generation failed, send = sending the report failed,
+      -- notice = sending the "report could not be created" notice to the submitter failed
+      stage TEXT NOT NULL CHECK (stage IN ('pdf', 'send', 'notice')),
       error_code TEXT,
       response_code INT,
       error_message TEXT,

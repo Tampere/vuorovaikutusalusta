@@ -2,6 +2,7 @@ import { AnswerEntry, LanguageCode, Survey } from '@interfaces/survey';
 import logger from '@src/logger';
 import MarkdownIt from 'markdown-it';
 import { Attachment } from 'nodemailer/lib/mailer';
+import { sanitizeErrorMessage } from '@src/application/submission-report-failure';
 import { sendMail } from './email';
 import useTranslations from '@src/translations/useTranslations';
 
@@ -89,7 +90,7 @@ export async function sendSubmissionReport({
     });
   } catch (error) {
     logger.error(
-      `Error sending submission report mail for submission ${submissionId}: ${error}`,
+      `Error sending submission report mail for submission ${submissionId}: ${sanitizeErrorMessage(String(error))}`,
     );
     // Let the caller decide how to handle (and record) the failure
     throw error;
@@ -104,10 +105,12 @@ export async function sendSubmissionReportFailedNotice({
   to,
   language,
   survey,
+  submissionId,
 }: {
   to: string;
   language: LanguageCode;
   survey: Survey;
+  submissionId: number;
 }) {
   const tr = useTranslations(language);
   const subject = survey.email.subject?.[language] ?? survey.title[language];
@@ -122,7 +125,9 @@ export async function sendSubmissionReportFailedNotice({
       },
     });
   } catch (error) {
-    logger.error(`Error sending submission report failure notice: ${error}`);
+    logger.error(
+      `Error sending submission report failure notice for submission ${submissionId}: ${sanitizeErrorMessage(String(error))}`,
+    );
     throw error;
   }
 }

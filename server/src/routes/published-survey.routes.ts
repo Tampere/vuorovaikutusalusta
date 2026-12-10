@@ -20,6 +20,7 @@ import {
 import {
   recordReportFailure,
   ReportRecipientType,
+  sanitizeErrorMessage,
 } from '@src/application/submission-report-failure';
 import {
   sendSubmissionReport,
@@ -227,7 +228,7 @@ async function sendSubmissionReports({
     );
   } catch (error) {
     logger.error(
-      `Error generating submission report PDF for submission ${submissionId}: ${error}`,
+      `Error generating submission report PDF for submission ${submissionId}: ${sanitizeErrorMessage(String(error))}`,
     );
     const recipientTypes: ReportRecipientType[] = [
       ...(submitterEmail ? (['submitter'] as const) : []),
@@ -244,16 +245,24 @@ async function sendSubmissionReports({
         }),
       ),
     );
-    // Let the submitter know that the report couldn't be created
+    // Let the submitter know that the report couldn't be created.
+    // If this fails too, just record it - no further attempts to reach the submitter.
     if (submitterEmail) {
       try {
         await sendSubmissionReportFailedNotice({
           to: submitterEmail,
           language: answerLanguage,
           survey,
+          submissionId,
         });
-      } catch {
-        // Already logged - nothing else to do
+      } catch (error) {
+        await recordReportFailure({
+          submissionId,
+          surveyId: survey.id,
+          recipientType: 'submitter',
+          stage: 'notice',
+          error,
+        });
       }
     }
     return;
