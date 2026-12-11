@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import * as path from 'path';
 import { createServer } from 'vite';
+import { warnIfReportFailureSimulationEnabled } from './application/report-failure-simulation';
 import { initializeScreenshotBrowser } from './application/screenshot';
 import { getSurveyTitle } from './application/survey';
 import { configureAuth, configureMockAuth, ensureAuthenticated } from './auth';
@@ -59,6 +60,7 @@ async function start() {
   });
 
   const port = Number(process.env.PORT ?? 3000);
+  warnIfReportFailureSimulationEnabled();
   // Database initialization and connection test
   try {
     await initializeDatabase();

@@ -5,6 +5,7 @@ import {
   Survey,
 } from '@interfaces/survey';
 import { generatePdf } from '@src/application/pdf-generator';
+import { throwIfSimulatedFailure } from '@src/application/report-failure-simulation';
 import {
   createSurveySubmission,
   getSurveyAnswerLanguage,
@@ -216,6 +217,7 @@ async function sendSubmissionReports({
   // Generate the PDF
   let pdfFile: Buffer;
   try {
+    throwIfSimulatedFailure('pdf');
     pdfFile = await generatePdf(
       survey,
       { id: submissionId, timestamp },

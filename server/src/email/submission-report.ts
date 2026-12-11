@@ -2,6 +2,7 @@ import { AnswerEntry, LanguageCode, Survey } from '@interfaces/survey';
 import logger from '@src/logger';
 import MarkdownIt from 'markdown-it';
 import { Attachment } from 'nodemailer/lib/mailer';
+import { throwIfSimulatedFailure } from '@src/application/report-failure-simulation';
 import { sanitizeErrorMessage } from '@src/application/submission-report-failure';
 import { sendMail } from './email';
 import useTranslations from '@src/translations/useTranslations';
@@ -76,6 +77,7 @@ export async function sendSubmissionReport({
   ];
 
   try {
+    throwIfSimulatedFailure('send');
     await sendMail({
       message: {
         to,
@@ -115,6 +117,7 @@ export async function sendSubmissionReportFailedNotice({
   const tr = useTranslations(language);
   const subject = survey.email.subject?.[language] ?? survey.title[language];
   try {
+    throwIfSimulatedFailure('notice');
     await sendMail({
       message: { to },
       template: 'submission-report',
