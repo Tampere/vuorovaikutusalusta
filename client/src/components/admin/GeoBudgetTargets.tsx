@@ -200,6 +200,7 @@ export default function GeoBudgetTargets({
                   onChange={(price) => {
                     updateTarget(target.key, { price });
                   }}
+                  onFocus={(event) => event.target.select()}
                   onKeyDown={(event) => handleEnter(event, index)}
                 />
                 <Tooltip title={tr.GeoBudgetingQuestion.removeTarget}>
