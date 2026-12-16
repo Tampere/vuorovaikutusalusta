@@ -363,7 +363,7 @@ export default function GeoBudgetingQuestion({
       </Dialog>
       <ConfirmDialog
         open={deleteConfirmDialogOpen}
-        text={tr.MapQuestion.confirmRemoveAnswer}
+        text={tr.GeoBudgetingQuestion.confirmRemovePlacement}
         submitColor="error"
         onClose={(result) => {
           if (result && editedIndex != null) {
