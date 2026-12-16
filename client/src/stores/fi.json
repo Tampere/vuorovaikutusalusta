@@ -576,7 +576,8 @@
     "pieces": "kpl",
     "budgetUsed": "Budjettia käytetty",
     "budgetExceeded": "Budjetti ylittyy.",
-    "removedTargetPlacements": "Osa merkinnöistä on poistetuille kohteille. Poista ne klikkaamalla merkintää kartalla."
+    "removedTargetPlacements": "Osa merkinnöistä on poistetuille kohteille. Poista ne klikkaamalla merkintää kartalla.",
+    "confirmRemovePlacement": "Haluatko varmasti poistaa tämän kohteen?"
   },
   "SurveyMap": {
     "browsingInstructions": "Liikuta karttanäkymää nuolinäppäimillä. Lähennä ja loitonna plus- ja miinusnäppäimillä.",
