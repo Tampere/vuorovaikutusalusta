@@ -96,6 +96,21 @@ export default function GeoBudgetTargets({
   }
 
   /**
+   * On enter, move to the name of the next target, or add a new target if on the last one
+   */
+  function handleEnter(event: React.KeyboardEvent, index: number) {
+    if (!['Enter', 'NumpadEnter'].includes(event.nativeEvent.code)) {
+      return;
+    }
+    event.preventDefault();
+    if (index === targets.length - 1) {
+      onChange([...targets, createTarget()]);
+    } else {
+      inputRefs[index + 1].current?.focus();
+    }
+  }
+
+  /**
    * Answers can only reference targets that have been saved to a survey that has already started
    */
   function mayHaveAnswers(key: string) {
@@ -166,20 +181,7 @@ export default function GeoBudgetTargets({
                       },
                     });
                   }}
-                  onKeyDown={(event) => {
-                    if (
-                      ['Enter', 'NumpadEnter'].includes(event.nativeEvent.code)
-                    ) {
-                      event.preventDefault();
-                      if (index === targets.length - 1) {
-                        // Last item on list - add new target
-                        onChange([...targets, createTarget()]);
-                      } else {
-                        // Focus on the next item
-                        inputRefs[index + 1].current?.focus();
-                      }
-                    }
-                  }}
+                  onKeyDown={(event) => handleEnter(event, index)}
                 />
                 <AmountField
                   sx={styles.priceInput}
@@ -198,6 +200,7 @@ export default function GeoBudgetTargets({
                   onChange={(price) => {
                     updateTarget(target.key, { price });
                   }}
+                  onKeyDown={(event) => handleEnter(event, index)}
                 />
                 <Tooltip title={tr.GeoBudgetingQuestion.removeTarget}>
                   <span>
