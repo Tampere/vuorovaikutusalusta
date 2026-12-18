@@ -7,11 +7,16 @@ const mockDb = {
   manyOrNone: jest.fn().mockResolvedValue([]),
   oneOrNone: jest.fn().mockResolvedValue(null),
   any: jest.fn().mockResolvedValue([]),
-  tx: jest.fn((callback) => callback(mockDb)),
+  // Supports both tx(callback) and tx(options, callback)
+  tx: jest.fn((...args) => args[args.length - 1](mockDb)),
 };
 
 export const getDb = jest.fn(() => mockDb);
 export const mockDb_ = mockDb;
+export const snapshotTxMode = new PgPromise.txMode.TransactionMode({
+  tiLevel: PgPromise.txMode.isolationLevel.repeatableRead,
+  readOnly: true,
+});
 
 export const getColumnSet = jest.fn(
   (tableName: string, columns: any[]) =>

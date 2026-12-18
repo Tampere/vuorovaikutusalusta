@@ -1,6 +1,7 @@
 import {
   AnswerEntry,
   Conditions,
+  GeoBudgetingAnswer,
   LanguageCode,
   PersonalInfoAnswer,
   Survey,
@@ -8,6 +9,7 @@ import {
   SurveyPageSection,
   SurveyQuestion,
 } from '@interfaces/survey';
+import { findTarget, getUsedBudget } from '@src/utils/geoBudget';
 import { request } from '@src/utils/request';
 import React, {
   ReactNode,
@@ -116,6 +118,12 @@ export function getEmptyAnswer(section: SurveyPageSection): AnswerEntry {
         value: null,
       };
     case 'map':
+      return {
+        sectionId: section.id,
+        type: section.type,
+        value: [],
+      };
+    case 'geo-budgeting':
       return {
         sectionId: section.id,
         type: section.type,
@@ -264,11 +272,17 @@ export function useSurveyAnswers() {
     question: SurveyQuestion,
     answers = state.answers,
   ) {
-    const errors: ('answerLimits' | 'required' | 'minValue' | 'maxValue')[] =
-      [];
+    const errors: (
+      | 'answerLimits'
+      | 'required'
+      | 'minValue'
+      | 'maxValue'
+      | 'budgetExceeded'
+      | 'removedTarget'
+    )[] = [];
     // Find the answer that corresponds to the question
     const answer = answers.find((answer) => answer.sectionId === question.id);
-    if (!answer.hasOwnProperty('value')) return errors; // Shouldn't happen but used just in case to prevent errors
+    if (!answer || !('value' in answer)) return errors; // Shouldn't happen but used just in case to prevent errors
 
     // Checkbox question validation - check possible answer limits
     if (
@@ -310,6 +324,20 @@ export function useSurveyAnswers() {
           errors.push('answerLimits');
           break;
         }
+      }
+    }
+
+    // Geo-budgeting question validation - the total budget can't be exceeded (e.g. if it was lowered after saving an unfinished answer)
+    // Placements of targets removed after saving an unfinished answer must be removed before submitting
+    if (question.type === 'geo-budgeting') {
+      const value = (answer.value as GeoBudgetingAnswer[]) ?? [];
+      if (getUsedBudget(question, value) > (question.totalBudget ?? 0)) {
+        errors.push('budgetExceeded');
+      }
+      if (
+        value.some((placement) => !findTarget(question, placement.targetKey))
+      ) {
+        errors.push('removedTarget');
       }
     }
 

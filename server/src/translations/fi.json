@@ -1,5 +1,6 @@
 {
-  "timestamp": "Aikaleima",
+  "timestamp": "Aikaleima (UTC)",
+  "submissionReportFailed": "Kiitos, kun vastasit kyselyyn Tampereen kaupungin kyselypalvelussa. Vastauksesi on tallentunut kyselyn tekijöille. Kyselypalvelussa olevan tilapäisen virhetilanteen vuoksi vastauksistasi ei valitettavasi pystytty koostamaan kopiota pdf-raportiksi.",
   "noReply": "Tämä on automaattisesti luotu viesti. Älä vastaa tähän viestiin.",
   "somethingElse": "Joku muu, mikä",
   "question": "Kysymys",
@@ -15,11 +16,42 @@
   "attachments": "Liitteet",
   "fi": "suomi",
   "en": "englanti",
+  "responseLanguage": "Vastauskieli",
+  "sheetName": "Vastaukset (laaja)",
+  "compactSheetName": "Vastaukset (tiivis)",
+  "followUpLabel": "Jatkokysymys",
+  "customAnswerLabel": "joku muu mikä?",
+  "questionTypes": {
+    "radio": "Valintakysymys",
+    "checkbox": "Monivalintakysymys",
+    "grouped-checkbox": "Ryhmitetty monivalintakysymys",
+    "categorized-checkbox": "Luokiteltu monivalintakysymys",
+    "numeric": "Numeerinen kysymys",
+    "slider": "Liukukytkinkysymys",
+    "free-text": "Vapaatekstikysymys",
+    "sorting": "Järjestyskysymys",
+    "matrix": "Likert-kysymys",
+    "multi-matrix": "Monivalinta-likert-kysymys"
+  },
   "PersonalInfo": {
     "label": "Vastaajan tiedot",
     "name": "Nimi",
     "email": "Sähköpostiosoite",
     "phone": "Puhelinnumero",
-    "address": "Osoite"
+    "address": "Osoite",
+    "exportName": "Vastaajan nimi",
+    "exportEmail": "Vastaajan sähköposti",
+    "exportPhone": "Vastaajan puhelinnumero",
+    "exportAddress": "Vastaajan osoite"
+  },
+  "GeoBudgeting": {
+    "target": "Kohde",
+    "price": "Hinta",
+    "unit": "Yksikkö",
+    "pieces": "kpl",
+    "total": "Yhteensä",
+    "budgetUsed": "Budjettia käytetty",
+    "removedTarget": "Poistettu kohde",
+    "visibleLayers": "Näkyvät tasot"
   }
 }

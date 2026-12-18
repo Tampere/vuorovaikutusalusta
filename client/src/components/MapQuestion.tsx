@@ -15,6 +15,7 @@ import {
 } from '@mui/material';
 import { useSurveyMap } from '@src/stores/SurveyMapContext';
 import { useTranslations } from '@src/stores/TranslationContext';
+import { getPointMarkerSvg, svgToDataUrl } from '@src/utils/markerIcon';
 import React, { useEffect, useRef, useState } from 'react';
 import ConfirmDialog from './ConfirmDialog';
 import MapSubQuestionDialog from './MapSubQuestionDialog';
@@ -187,6 +188,12 @@ export default function MapQuestion({
     );
   }, [deleteConfirmDialogOpen, clearConfirmDialogOpen, subQuestionDialogOpen]);
 
+  // Show the marker selected by the survey maker, or the generic point icon if none is selected
+  const pointMarkerSvg = getPointMarkerSvg(question.featureStyles?.point);
+  const pointIconSrc = pointMarkerSvg
+    ? svgToDataUrl(pointMarkerSvg)
+    : '/api/feature-styles/icons/point_icon';
+
   function getToggleButton(selectionType: MapQuestionSelectionType) {
     const markingCount = value?.filter(
       (answer) => answer.selectionType === selectionType,
@@ -205,11 +212,7 @@ export default function MapQuestion({
       >
         <Badge badgeContent={markingCount} color="secondary">
           {selectionType === 'point' && (
-            <img
-              style={{ height: '2rem' }}
-              src={`/api/feature-styles/icons/point_icon`}
-              alt=""
-            />
+            <img style={{ height: '2rem' }} src={pointIconSrc} alt="" />
           )}
           {selectionType === 'line' && (
             <img

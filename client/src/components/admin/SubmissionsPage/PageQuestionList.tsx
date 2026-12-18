@@ -1,6 +1,7 @@
 import React from 'react';
 import { CardActionArea, ListItem, List, Typography, Box } from '@mui/material';
 import {
+  AddLocationAlt,
   AttachFile,
   CheckBox,
   FormatListNumbered,
@@ -36,6 +37,8 @@ function getQuestionIcon(
       return <Looks4 color="primary" />;
     case 'map':
       return <Map color="primary" />;
+    case 'geo-budgeting':
+      return <AddLocationAlt color="primary" />;
     case 'sorting':
       return <FormatListNumbered color="primary" />;
     case 'slider':

@@ -17,8 +17,10 @@ import {
   SurveySliderQuestion,
   SurveySortingQuestion,
   SurveyTextSection,
+  SurveyGeoBudgetingQuestion,
 } from '@interfaces/survey';
 import {
+  AddLocationAlt,
   Article,
   AttachFile,
   CheckBox,
@@ -53,6 +55,7 @@ import EditAttachmentSection from '../EditAttachmentSection';
 import EditCheckBoxQuestion from '../EditCheckBoxQuestion';
 import EditDocumentSection from '../EditDocumentSection';
 import EditFreeTextQuestion from '../EditFreeTextQuestion';
+import EditGeoBudgetingQuestion from '../EditGeoBudgetingQuestion';
 import EditGroupedCheckBoxQuestion from '../EditGroupedCheckBoxQuestion';
 import EditImageSection from '../EditImageSection';
 import EditMapQuestion from '../EditMapQuestion';
@@ -176,6 +179,17 @@ export function FollowUpSectionAccordion(props: Props) {
         <EditMapQuestion
           disabled={props.disabled}
           section={props.section as SurveyMapQuestion}
+          onChange={handleEdit}
+        />
+      ),
+    },
+    'geo-budgeting': {
+      icon: <AddLocationAlt />,
+      tooltip: tr.SurveySection.geoBudgetingQuestion,
+      form: (
+        <EditGeoBudgetingQuestion
+          disabled={props.disabled}
+          section={props.section as SurveyGeoBudgetingQuestion}
           onChange={handleEdit}
         />
       ),

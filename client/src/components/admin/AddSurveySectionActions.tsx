@@ -1,5 +1,6 @@
 import { SurveyFollowUpSection, SurveyPageSection } from '@interfaces/survey';
 import {
+  AddLocationAlt,
   Article,
   AttachFile,
   CheckBox,
@@ -211,6 +212,17 @@ export default function AddSurveySectionActions(props: Props) {
       ],
       categoryGroups: [],
     },
+    'geo-budgeting': {
+      type: 'geo-budgeting',
+      isRequired: false,
+      title: initializeLocalizedObject(''),
+      info: null,
+      totalBudget: 0,
+      unit: '€',
+      targets: [],
+      allocationDirection: 'increasing',
+      helperText: initializeLocalizedObject(null),
+    },
     image: {
       type: 'image',
       title: initializeLocalizedObject(''),
@@ -284,6 +296,12 @@ export default function AddSurveySectionActions(props: Props) {
       label: tr.AddSurveySectionActions.mapQuestion,
       ariaLabel: 'add-map-question',
       icon: <Map />,
+    },
+    {
+      type: 'geo-budgeting',
+      label: tr.AddSurveySectionActions.geoBudgetingQuestion,
+      ariaLabel: 'add-geo-budgeting-question',
+      icon: <AddLocationAlt />,
     },
     {
       type: 'sorting',
@@ -440,7 +458,10 @@ export default function AddSurveySectionActions(props: Props) {
                       });
                       setSectionSequence((prev) => prev - 1);
 
-                      if (clipboardSection.type === 'map') {
+                      if (
+                        clipboardSection.type === 'map' ||
+                        clipboardSection.type === 'geo-budgeting'
+                      ) {
                         showToast({
                           severity: 'warning',
                           autoHideDuration: 30000,

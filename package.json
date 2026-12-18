@@ -1,11 +1,15 @@
 {
   "devDependencies": {
+    "@tampere/treds": "^1.0.1",
     "husky": "^9.1.7",
     "lint-staged": "^16.1.2",
-    "prettier": "^3.6.0"
+    "prettier": "^3.6.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "scripts": {
-    "prepare": "husky"
+    "prepare": "husky",
+    "generate:treds-icons": "node scripts/generate-treds-icons.mjs"
   },
   "lint-staged": {
     "client/**/*.{ts,tsx}": [

@@ -22,9 +22,17 @@ const config = {
   enabled: process.env.EMAIL_ENABLED === 'true',
 };
 
+// Keep SMTP timeouts bounded so that a hanging mail server can't stall requests for minutes
+const timeouts = {
+  connectionTimeout: 10_000,
+  greetingTimeout: 10_000,
+  socketTimeout: 30_000,
+};
+
 function createEmailTransport(refreshToken: string) {
   return process.env.LOCAL_TEST_EMAIL_ENABLED
     ? createTransport({
+        ...timeouts,
         host: process.env.SMTP_HOST,
         port: Number(process.env.SMTP_PORT),
         secure: false,
@@ -35,6 +43,7 @@ function createEmailTransport(refreshToken: string) {
         },
       })
     : createTransport({
+        ...timeouts,
         service: process.env.EMAIL_SERVICE ?? 'gmail',
         auth: {
           type: 'OAuth2',

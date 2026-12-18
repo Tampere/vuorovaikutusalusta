@@ -2,6 +2,8 @@ import { AnswerEntry, LanguageCode, Survey } from '@interfaces/survey';
 import logger from '@src/logger';
 import MarkdownIt from 'markdown-it';
 import { Attachment } from 'nodemailer/lib/mailer';
+import { throwIfSimulatedFailure } from '@src/application/report-failure-simulation';
+import { sanitizeErrorMessage } from '@src/application/submission-report-failure';
 import { sendMail } from './email';
 import useTranslations from '@src/translations/useTranslations';
 
@@ -38,14 +40,15 @@ function getAttachments(answerEntries: AnswerEntry[]) {
             ({
               filename: file.fileName,
               content: fileStringToBuffer(file.fileString),
-            } as Attachment),
+            }) as Attachment,
         ),
       ];
     }, [] as Attachment[]);
 }
 
 /**
- * Send submission report to given address
+ * Send submission report to given address.
+ * Throws if sending fails.
  */
 export async function sendSubmissionReport({
   to,
@@ -74,6 +77,7 @@ export async function sendSubmissionReport({
   ];
 
   try {
+    throwIfSimulatedFailure('send');
     await sendMail({
       message: {
         to,
@@ -87,7 +91,46 @@ export async function sendSubmissionReport({
       },
     });
   } catch (error) {
-    // If sending the mail fails, ignore the error
-    logger.error(`Error sending submission report mail: ${error}`);
+    logger.error(
+      `Error sending submission report mail for submission ${submissionId}: ${sanitizeErrorMessage(String(error))}`,
+    );
+    // Let the caller decide how to handle (and record) the failure
+    throw error;
+  }
+}
+
+/**
+ * Notify the submitter that their submission report could not be created.
+ * Throws if sending fails.
+ */
+export async function sendSubmissionReportFailedNotice({
+  to,
+  language,
+  survey,
+  submissionId,
+}: {
+  to: string;
+  language: LanguageCode;
+  survey: Survey;
+  submissionId: number;
+}) {
+  const tr = useTranslations(language);
+  const subject = survey.email.subject?.[language] ?? survey.title[language];
+  try {
+    throwIfSimulatedFailure('notice');
+    await sendMail({
+      message: { to },
+      template: 'submission-report',
+      locals: {
+        body: md.render(tr.submissionReportFailed),
+        subject,
+        noReply: tr.noReply,
+      },
+    });
+  } catch (error) {
+    logger.error(
+      `Error sending submission report failure notice for submission ${submissionId}: ${sanitizeErrorMessage(String(error))}`,
+    );
+    throw error;
   }
 }

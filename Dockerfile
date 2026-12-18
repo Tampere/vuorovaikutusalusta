@@ -5,7 +5,7 @@
 ###
 # Base image declaration
 ###
-FROM node:22.16-alpine AS base
+FROM node:26.15-alpine3.24 AS base
 
 ENV APPDIR=/app
 
@@ -54,7 +54,8 @@ RUN apk update && apk add \
   freetype \
   harfbuzz \
   ca-certificates \
-  ttf-freefont
+  ttf-freefont \
+  font-noto-emoji
 
 WORKDIR ${APPDIR}
 

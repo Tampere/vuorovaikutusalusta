@@ -1,3 +1,4 @@
+/// <reference types="jest" />
 export default {
   info: jest.fn(),
   warn: jest.fn(),

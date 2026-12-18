@@ -11,12 +11,13 @@
     "jsx": "react-jsx",
     "baseUrl": ".",
     "skipLibCheck": true,
+    "types": ["node", "jest"],
     "paths": {
-      "@src/*": ["src/*", "dist/*"],
+      "@src/*": ["./src/*", "./dist/*"],
       "@interfaces/*": ["../interfaces/*"],
       "@clientSrc/*": ["../client/src/*"],
-      "@tests/*": ["src/tests/*"],
-      "@__mocks__/*": ["src/tests/__mocks__/*"]
+      "@tests/*": ["./src/tests/*"],
+      "@__mocks__/*": ["./src/tests/__mocks__/*"]
     }
   },
   "include": ["src", "vite.config.ts"],

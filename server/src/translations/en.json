@@ -1,5 +1,6 @@
 {
-  "timestamp": "Timestamp",
+  "timestamp": "Timestamp (UTC)",
+  "submissionReportFailed": "Thank you for responding to the survey in the City of Tampere survey service. Your answers have been saved for the survey authors. Unfortunately, due to a temporary error in the survey service, a copy of your answers could not be compiled into a PDF report.",
   "noReply": "This is an automatically generated email. Please do not reply to this message.",
   "somethingElse": "Something else, what",
   "question": "Question",
@@ -15,11 +16,42 @@
   "attachments": "Attachments",
   "fi": "finnish",
   "en": "english",
+  "responseLanguage": "Response language",
+  "sheetName": "Responses (detailed)",
+  "compactSheetName": "Responses (compact)",
+  "followUpLabel": "Follow-up",
+  "customAnswerLabel": "something else, what?",
+  "questionTypes": {
+    "radio": "Single choice question",
+    "checkbox": "Multiple choice question",
+    "grouped-checkbox": "Grouped checkbox question",
+    "categorized-checkbox": "Categorized checkbox question",
+    "numeric": "Numeric question",
+    "slider": "Slider question",
+    "free-text": "Free text question",
+    "sorting": "Sorting question",
+    "matrix": "Likert scale question",
+    "multi-matrix": "Multiple choice likert scale question"
+  },
   "PersonalInfo": {
     "label": "Personal Information",
     "name": "Name",
     "email": "Email address",
     "phone": "Phone number",
-    "address": "Address"
+    "address": "Address",
+    "exportName": "Respondent name",
+    "exportEmail": "Respondent email",
+    "exportPhone": "Respondent phone number",
+    "exportAddress": "Respondent address"
+  },
+  "GeoBudgeting": {
+    "target": "Target",
+    "price": "Price",
+    "unit": "Unit",
+    "pieces": "pcs",
+    "total": "Total",
+    "budgetUsed": "Budget used",
+    "removedTarget": "Removed target",
+    "visibleLayers": "Visible layers"
   }
 }
