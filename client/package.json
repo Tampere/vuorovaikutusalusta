@@ -34,7 +34,7 @@
   },
   "homepage": "https://github.com/ubigu/vuorovaikutusalusta#readme",
   "engines": {
-    "node": "^26.13"
+    "node": "^26.15.1"
   },
   "dependencies": {
     "@date-io/date-fns": "^3.2.1",

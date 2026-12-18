@@ -5,7 +5,7 @@
 ###
 # Base image declaration
 ###
-FROM node:26.13-alpine3.24 AS base
+FROM node:26.15-alpine3.24 AS base
 
 ENV APPDIR=/app
 
