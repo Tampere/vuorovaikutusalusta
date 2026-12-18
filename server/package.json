@@ -35,7 +35,7 @@
   },
   "homepage": "https://github.com/ubigu/vuorovaikutusalusta#readme",
   "engines": {
-    "node": "^26.13"
+    "node": "^26.15.1"
   },
   "dependencies": {
     "@types/async-retry": "^1.4.9",
