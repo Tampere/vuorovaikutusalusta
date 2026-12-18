@@ -227,7 +227,9 @@ async function start() {
     if (error) {
       throw error;
     }
-    logger.info(`Server listening to port ${port}`);
+    logger.info(
+      `Server listening to port ${port} (Node.js ${process.version})`,
+    );
   });
 }
 
