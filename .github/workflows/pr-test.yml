@@ -15,6 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '26'
+          check-latest: true
       - name: Install dependencies
         run: npm ci
       - name: Run tsc
@@ -31,6 +32,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '26'
+          check-latest: true
       - name: Install dependencies
         run: npm ci
       - name: Build
