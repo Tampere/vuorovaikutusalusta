@@ -3,7 +3,7 @@ import { useSurvey } from '@src/stores/SurveyContext';
 import { useToasts } from '@src/stores/ToastContext';
 import { useTranslations } from '@src/stores/TranslationContext';
 import { usePreventUnload } from '@src/utils/usePreventUnload';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import {
   Redirect,
   Route,
@@ -58,6 +58,11 @@ export default function EditSurvey() {
     }
     fetchSurvey();
   }, [surveyId]);
+
+  // Always start from the top when switching between the survey's pages
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
 
   return !activeSurvey ? (
     <Box
