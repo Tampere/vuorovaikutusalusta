@@ -112,6 +112,10 @@ const styles = (theme: Theme, noRightContent?: boolean) => ({
   },
 });
 
+function isNumericRangeError(error: string) {
+  return error === 'minValue' || error === 'maxValue';
+}
+
 interface Props {
   survey: Survey;
   onComplete: () => void;
@@ -126,6 +130,11 @@ export default function SurveyStepper({
   const [pageNumber, setPageNumber] = useState(0);
   const [loading, setLoading] = useState(false);
   const [pageUnfinished, setPageUnfinished] = useState(false);
+  // Error types found when the page was last validated
+  const [pageErrors, setPageErrors] = useState({
+    unfinished: false,
+    numericOutOfRange: false,
+  });
   const [isResizing, setIsResizing] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [submissionInfoDialogOpen, setSubmissionInfoDialogOpen] =
@@ -303,6 +312,13 @@ export default function SurveyStepper({
     // If a page is not finished, highlight it
 
     if (!isPageValid(page)) {
+      const errors = getPageInvalidQuestions(page).flatMap((question) =>
+        Object.values(question).flat(),
+      );
+      setPageErrors({
+        unfinished: errors.some((error) => !isNumericRangeError(error)),
+        numericOutOfRange: errors.some(isNumericRangeError),
+      });
       setPageUnfinished(true);
 
       return false;
@@ -482,22 +498,52 @@ export default function SurveyStepper({
                     tabIndex={-1}
                     sx={{ ':focus': { outline: 'none' } }}
                   >
-                    <Alert
-                      aria-live="off"
-                      severity="error"
-                      sx={{ width: 'fit-content' }}
-                    >
-                      {tr.SurveyStepper.unfinishedAnswers}
-                      <p style={visuallyHidden}>
-                        {tr.SurveyStepper.unfinishedAnswersInfo}
-                      </p>
-                      {
+                    {pageErrors.unfinished && (
+                      <Alert
+                        aria-live="off"
+                        severity="error"
+                        sx={{ width: 'fit-content' }}
+                      >
+                        {tr.SurveyStepper.unfinishedAnswers}
+                        <p style={visuallyHidden}>
+                          {tr.SurveyStepper.unfinishedAnswersInfo}
+                        </p>
+                        {
+                          <ul style={visuallyHidden}>
+                            {getPageInvalidQuestions(currentPage).map(
+                              (question, index) => {
+                                const [questionName, errors] =
+                                  Object.entries(question)[0];
+                                if (errors.includes('required')) {
+                                  return (
+                                    <li key={`${questionName}-${index}`}>
+                                      {questionName}
+                                    </li>
+                                  );
+                                }
+                                return null;
+                              },
+                            )}
+                          </ul>
+                        }
+                      </Alert>
+                    )}
+                    {pageErrors.numericOutOfRange && (
+                      <Alert
+                        aria-live="off"
+                        severity="error"
+                        sx={{
+                          width: 'fit-content',
+                          ...(pageErrors.unfinished && { marginTop: '0.5rem' }),
+                        }}
+                      >
+                        {tr.SurveyStepper.numericAnswerOutOfRange}
                         <ul style={visuallyHidden}>
                           {getPageInvalidQuestions(currentPage).map(
                             (question, index) => {
                               const [questionName, errors] =
                                 Object.entries(question)[0];
-                              if (errors.includes('required')) {
+                              if (errors.some(isNumericRangeError)) {
                                 return (
                                   <li key={`${questionName}-${index}`}>
                                     {questionName}
@@ -508,8 +554,8 @@ export default function SurveyStepper({
                             },
                           )}
                         </ul>
-                      }
-                    </Alert>
+                      </Alert>
+                    )}
                   </Box>
                 )}
                 <FormControl style={{ width: '100%' }} component="fieldset">

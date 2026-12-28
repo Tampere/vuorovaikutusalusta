@@ -506,6 +506,7 @@
     "closeImage": "Sulje kuva",
     "unfinishedAnswers": "Vastaa kaikkiin pakolliseksi merkittyihin kysymyksiin.",
     "unfinishedAnswersInfo": "Seuraavat kysymykset ovat vastaamatta:",
+    "numericAnswerOutOfRange": "Antamasi numerovastaus ei ole sallitulla numerovälillä. Tarkista vastauksesi.",
     "saveAsUnfinished": "Tallenna keskeneräisenä",
     "step": "Vaihe",
     "outOf": "/",

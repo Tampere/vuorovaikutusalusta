@@ -506,6 +506,7 @@
     "closeImage": "Close the image",
     "unfinishedAnswers": "Please, answer all mandatory questions.",
     "unfinishedAnswersInfo": "The following answers need to be answered:",
+    "numericAnswerOutOfRange": "Your numeric answer is not within the allowed range. Please check your answers.",
     "saveAsUnfinished": "Save unfinished survey",
     "step": "Step",
     "outOf": "out of",
