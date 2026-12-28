@@ -249,10 +249,6 @@ export function useOskari() {
                 labelProperty: 'submissionId',
               },
               ...(feature.properties.selected && {
-                stroke: {
-                  ...style.stroke,
-                  lineDash: null,
-                },
                 text: {
                   labelText: feature.properties.submissionId,
                 },

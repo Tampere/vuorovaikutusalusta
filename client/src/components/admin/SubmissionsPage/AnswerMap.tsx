@@ -132,6 +132,13 @@ export default function AnswerMap({
                           question,
                           index,
                         ),
+                        // Styles of the answered question itself instead of its parent's.
+                        // Cloned because Oskari RPC rejects params that contain the same object twice.
+                        ...(answeredQuestion?.type === 'map' && {
+                          featureStyles: structuredClone(
+                            answeredQuestion.featureStyles,
+                          ),
+                        }),
                         // Geo-budgeting answers are shown with the icon of the placed target
                         ...(answeredQuestion?.type === 'geo-budgeting' && {
                           markerIcon: findTarget(

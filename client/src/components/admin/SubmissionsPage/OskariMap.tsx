@@ -71,14 +71,13 @@ export default function OskariMap({
         : feature.geometry.type === 'LineString'
           ? 'line'
           : 'point';
-    const question = feature.properties.question;
 
     // Use default style for points
     if (selectionType === 'point') {
       return isPrimaryStyle ? defaultFeatureStyles[0] : defaultFeatureStyles[1];
     }
-    // Get feature style from question
-    const style = question.featureStyles?.[selectionType];
+    // Get feature style from the answered question
+    const style = feature.properties.featureStyles?.[selectionType];
     // If no style is defined, use default
     if (!style) {
       return isPrimaryStyle ? defaultFeatureStyles[0] : defaultFeatureStyles[1];
@@ -93,9 +92,10 @@ export default function OskariMap({
     return {
       stroke: {
         color:
-          style.strokeColor || isPrimaryStyle
+          style.strokeColor ||
+          (isPrimaryStyle
             ? defaultFeatureStyles[0].stroke.color
-            : defaultFeatureStyles[1].stroke.color,
+            : defaultFeatureStyles[1].stroke.color),
         width: 10,
         lineDash:
           style.strokeStyle === 'dashed'
@@ -135,7 +135,7 @@ export default function OskariMap({
     const markerIcon = feature.properties.markerIcon;
     const customIcon = markerIcon
       ? resolveMarkerIconSvg(markerIcon.svg, markerIcon.color)
-      : getPointMarkerSvg(feature.properties.question?.featureStyles?.point);
+      : getPointMarkerSvg(feature.properties.featureStyles?.point);
 
     const style = {
       shape: customIcon ?? (isPrimaryStyle ? 5 : 2),
