@@ -656,6 +656,8 @@ export default function SurveyStepper({
           </Link>
         )}
       </Footer>
+      {/* Extra space for scrolling the last fields above the on-screen keyboard */}
+      <div style={{ flexShrink: 0, height: 'var(--keyboard-inset, 0px)' }} />
     </>
   );
 
@@ -791,17 +793,21 @@ export default function SurveyStepper({
       {/* Mobile: side pane exists and current page has some - render the drawer and the button to show it */}
       {!mdUp && sidePane && currentPage.sidebar.type !== 'none' && (
         <>
-          <div
-            style={{
-              marginTop: 50,
+          <Box
+            sx={{
+              marginTop: `${mobileTopDrawerHiddenHeight}px`,
               width: '100%',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
+              // Don't leave focused fields under the fixed top bar
+              '& input, & textarea': {
+                scrollMarginTop: `${mobileTopDrawerHiddenHeight + 24}px`,
+              },
             }}
           >
             {stepperPane}
-          </div>
+          </Box>
 
           <Paper
             elevation={3}

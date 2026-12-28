@@ -9,6 +9,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useTranslations } from '@src/stores/TranslationContext';
+import { keyboardAwareDialogSx } from '@src/utils/useKeyboardInset';
 import React, { useState } from 'react';
 
 interface Props {
@@ -39,6 +40,7 @@ export default function SubmissionInfoDialog({
       onClose={() => {
         onCancel();
       }}
+      sx={keyboardAwareDialogSx}
     >
       <DialogTitle>{tr.SubmissionInfoDialog.title}</DialogTitle>
       <DialogContent>

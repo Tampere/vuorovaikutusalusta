@@ -18,6 +18,7 @@ import {
   useSurveyAnswers,
 } from '@src/stores/SurveyAnswerContext';
 import { useTranslations } from '@src/stores/TranslationContext';
+import { keyboardAwareDialogSx } from '@src/utils/useKeyboardInset';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import CheckBoxQuestion from './CheckBoxQuestion';
 import FreeTextQuestion from './FreeTextQuestion';
@@ -115,6 +116,7 @@ export default function MapSubQuestionDialog({
       open={open}
       onClose={onCancel}
       aria-label={tr.MapQuestion.subQuestionDialog}
+      sx={keyboardAwareDialogSx}
     >
       {title && <DialogTitle>{title}</DialogTitle>}
       <DialogContent sx={styles.content}>

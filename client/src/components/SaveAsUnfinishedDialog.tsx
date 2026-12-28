@@ -11,6 +11,7 @@ import { useSurveyAnswers } from '@src/stores/SurveyAnswerContext';
 import { useToasts } from '@src/stores/ToastContext';
 import { useTranslations } from '@src/stores/TranslationContext';
 import { request } from '@src/utils/request';
+import { keyboardAwareDialogSx } from '@src/utils/useKeyboardInset';
 import React, { useState } from 'react';
 
 interface Props {
@@ -93,6 +94,7 @@ export default function SaveAsUnfinishedDialog({
         onCancel();
       }}
       aria-describedby="save-dialog-content"
+      sx={keyboardAwareDialogSx}
     >
       <DialogTitle>{tr.SurveyStepper.saveAsUnfinished}</DialogTitle>
       <DialogContent>

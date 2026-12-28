@@ -6,6 +6,7 @@ import { useToasts } from '@src/stores/ToastContext';
 import { useTranslations } from '@src/stores/TranslationContext';
 import { getFullFilePath } from '@src/utils/path';
 import { request } from '@src/utils/request';
+import { useKeyboardInset } from '@src/utils/useKeyboardInset';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { NotFoundPage } from './NotFoundPage';
@@ -42,6 +43,8 @@ export default function SurveyPage({ isTestSurvey }: Props) {
   const { search } = useLocation();
   const { tr, language } = useTranslations();
   const { showToast } = useToasts();
+
+  useKeyboardInset();
 
   const needsRegistration =
     survey?.emailRegistrationRequired && registration?.surveyId !== survey?.id;
