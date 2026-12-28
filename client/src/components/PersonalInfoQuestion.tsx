@@ -22,7 +22,10 @@ const labelWrapperStyle = (labelColor?: string) => ({
     backgroundColor: '#F6F8FA',
     border: '0.5px solid #E9ECEF',
     borderRadius: '4px',
-    height: '28px',
+    minHeight: '28px',
+    padding: '4px 8px',
+    // iOS zooms the page in when focusing a field with a font smaller than 16px
+    fontSize: '16px',
   },
 });
 
