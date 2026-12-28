@@ -612,13 +612,23 @@ export function useSurveyAnswers() {
         });
     },
     /**
-     *
+     * Gets validation errors for the questions on the page, including the currently displayed follow-up questions.
      * @param page survey page
      * @returns a list of objects with question titles as keys and an array of errors as values
      */
     getPageInvalidQuestions(page: SurveyPage) {
       return (
         page.sections
+          .flatMap((section): SurveyPageSection[] => {
+            if (!isFollowUpSectionParentType(section)) return [section];
+            const displayedFollowUpIds = getFollowUpSectionsToDisplay(section);
+            return [
+              section,
+              ...(section.followUpSections ?? []).filter((followUp) =>
+                displayedFollowUpIds.includes(followUp.id),
+              ),
+            ];
+          })
           // Skip sections that shouldn't get answers
           .filter(
             (section): section is SurveyQuestion =>
