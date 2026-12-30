@@ -185,7 +185,7 @@
     "email": "Sähköposti",
     "emailHelperText": "Sähköpostiosoite on virheellinen.",
     "alreadySubmitted": "Olet jo vastannut tähän kyselyyn. Kiitos vastauksestasi!",
-    "registrationSuccessful": "Kiitos! Sähköpostisi on lähetetty linkki kyselyyn. Voit nyt sulkea tämän välilehden.",
+    "registrationSuccessful": "Kiitos! Sähköpostiisi on lähetetty linkki kyselyyn. Voit nyt sulkea tämän välilehden.",
     "registrationHelper": "Sinun tulee tilata linkki sähköpostiisi, jotta pystyt vastaamaan kyselyyn. Voit tilata kyselylinkin vain kerran sähköpostiosoitteeseesi.",
     "submit": "Lähetä",
     "sendingLink": "Lähetetään linkkiä sähköpostiin"

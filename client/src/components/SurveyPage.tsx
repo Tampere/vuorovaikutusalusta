@@ -59,6 +59,11 @@ export default function SurveyPage({ isTestSurvey }: Props) {
     [search],
   );
 
+  // Stays true until the unfinished submission (and its language) has been loaded
+  const [unfinishedLoading, setUnfinishedLoading] = useState(
+    Boolean(unfinishedToken),
+  );
+
   const registrationId = useMemo(
     () => new URLSearchParams(search)?.get('registration'),
     [search],
@@ -149,12 +154,9 @@ export default function SurveyPage({ isTestSurvey }: Props) {
     async function continueSubmission() {
       try {
         await loadUnfinishedEntries(unfinishedToken);
-        showToast({
-          message: tr.SurveyPage.loadUnfinishedSuccessful,
-          severity: 'success',
-        });
         setContinueUnfinished(true);
       } catch (error) {
+        setUnfinishedLoading(false);
         switch (error.status) {
           case 400:
           case 404:
@@ -174,8 +176,24 @@ export default function SurveyPage({ isTestSurvey }: Props) {
     continueSubmission();
   }, [survey, unfinishedToken]);
 
-  return !survey || registrationLoading ? (
-    loading || registrationLoading ? (
+  // Loading an unfinished submission also changes the language. Notify the user only
+  // after that change has been rendered, so that the message is in the correct language.
+  useEffect(() => {
+    if (!continueUnfinished) {
+      return;
+    }
+    showToast({
+      message: tr.SurveyPage.loadUnfinishedSuccessful,
+      severity: 'success',
+    });
+    setUnfinishedLoading(false);
+  }, [continueUnfinished]);
+
+  const submissionLoading =
+    registrationLoading || (Boolean(survey) && unfinishedLoading);
+
+  return !survey || submissionLoading ? (
+    loading || submissionLoading ? (
       <Box
         sx={{
           display: 'flex',
