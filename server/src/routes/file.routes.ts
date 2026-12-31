@@ -10,7 +10,11 @@ import {
   updateDetails,
 } from '@src/application/survey';
 import { ensureAdminAccess, ensureAuthenticated } from '@src/auth';
-import { parsePdfMimeType, validateRequest } from '@src/utils';
+import {
+  parsePdfMimeType,
+  setUserFileHeaders,
+  validateRequest,
+} from '@src/utils';
 import { Router } from 'express';
 import asyncHandler from 'express-async-handler';
 import { body, param } from 'express-validator';
@@ -145,7 +149,7 @@ router.get(
     const { fileName, filePath } = req.params;
     const filePathArray = filePath?.split('/') ?? [];
     const row = await getFile(fileName, filePathArray);
-    res.set('Content-type', row.mimeType);
+    setUserFileHeaders(res, fileName, row.mimeType);
     res.set('File-details', JSON.stringify(row.details).normalize('NFC')); // Normalize to NFC to avoid issues with special characters
     res.status(200).send(row.data);
   }),

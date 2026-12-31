@@ -14,6 +14,7 @@ import { startUpdatingRefreshToken } from './email/refresh-token';
 import { HttpResponseError } from './error';
 import logger from './logger';
 import rootRouter from './routes';
+import { escapeHtml } from './utils';
 
 function setNoCacheForIndex(res: express.Response, filePath: string) {
   if (filePath.endsWith('index.html')) {
@@ -186,7 +187,7 @@ async function start() {
       ? req.params.surveyname.split('frontproxy_').pop()
       : req.params.surveyname;
 
-    const title = await getSurveyTitle({ name });
+    const title = escapeHtml(String((await getSurveyTitle({ name })) ?? ''));
 
     try {
       const template = !isDev
@@ -194,7 +195,7 @@ async function start() {
         : await vite.transformIndexHtml('/', baseTemplate);
 
       const renderedHtml = template
-        .replaceAll(`<!--app-title -->`, title)
+        .replaceAll(`<!--app-title -->`, () => title)
         .replace('@clientSrc', 'src');
 
       res
