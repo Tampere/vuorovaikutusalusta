@@ -41,7 +41,7 @@ export default function SurveyPage({ isTestSurvey }: Props) {
     useSurveyAnswers();
   const { setThemeFromSurvey } = useSurveyTheme();
   const { search } = useLocation();
-  const { tr, language } = useTranslations();
+  const { tr, surveyLanguage } = useTranslations();
   const { showToast } = useToasts();
 
   useKeyboardInset();
@@ -108,10 +108,13 @@ export default function SurveyPage({ isTestSurvey }: Props) {
     if (!survey) {
       return;
     }
-    document.title = [survey.title?.[language], survey.subtitle?.[language]]
+    document.title = [
+      survey.title?.[surveyLanguage],
+      survey.subtitle?.[surveyLanguage],
+    ]
       .filter(Boolean)
       .join(' - ');
-  }, [survey]);
+  }, [survey, surveyLanguage]);
 
   // Check if survey has been registered with the provided registration ID
   useEffect(() => {
