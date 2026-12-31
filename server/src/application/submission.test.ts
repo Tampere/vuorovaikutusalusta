@@ -1,6 +1,6 @@
 import { AnswerEntry, GeoBudgetingAnswer } from '@interfaces/survey';
 import { createMockGeoBudgetingQuestion } from '@tests/data/survey';
-import { BadRequestError } from '../error';
+import { BadRequestError, NotFoundError } from '../error';
 
 jest.mock('@src/database');
 jest.mock('@src/logger');
@@ -9,6 +9,8 @@ import { getDb } from '@src/database';
 import {
   answerEntriesToRows,
   dbAnswerEntriesToAnswerEntries,
+  getAnswerEntries,
+  getTimestamp,
   validateGeoBudgetingEntries,
 } from './submission';
 
@@ -165,5 +167,34 @@ describe('geo-budgeting answer rows', () => {
 
   it('stores no rows for an empty answer', () => {
     expect(answerEntriesToRows(5, [entry([])])).toEqual([]);
+  });
+});
+
+describe('submission access is limited to the given survey', () => {
+  const mockDb = getDb() as jest.Mocked<ReturnType<typeof getDb>>;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockDb.manyOrNone.mockResolvedValue([]);
+    mockDb.oneOrNone.mockResolvedValue(null);
+  });
+
+  it('queries answers and personal info with the survey ID', async () => {
+    await expect(getAnswerEntries(1, 20, true)).resolves.toEqual([]);
+
+    const [answerQuery, answerParams] = mockDb.manyOrNone.mock.calls[0];
+    expect(answerQuery).toContain('s.id = $1 AND s.survey_id = $2');
+    expect(answerParams).toEqual([20, 1]);
+
+    const [infoQuery, infoParams] = mockDb.oneOrNone.mock.calls[0];
+    expect(infoQuery).toContain(
+      's.id = $(submissionId) AND s.survey_id = $(surveyId)',
+    );
+    expect(infoParams).toMatchObject({ surveyId: 1, submissionId: 20 });
+  });
+
+  it('responds with not found if the submission is not in the survey', async () => {
+    await expect(getTimestamp(1, 20)).rejects.toThrow(NotFoundError);
+    expect(mockDb.oneOrNone.mock.calls[0][1]).toEqual([20, 1]);
   });
 });

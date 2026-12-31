@@ -517,8 +517,12 @@ router.get(
 
     const [survey, answerEntries, timestamp] = await Promise.all([
       getSurvey({ id: surveyId }),
-      getAnswerEntries(submissionId, req.query.withPersonalInfo === 'true'),
-      getTimestamp(submissionId),
+      getAnswerEntries(
+        surveyId,
+        submissionId,
+        req.query.withPersonalInfo === 'true',
+      ),
+      getTimestamp(surveyId, submissionId),
     ]);
     const pdfBuffer = await generatePdf(
       survey,

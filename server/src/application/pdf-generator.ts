@@ -216,6 +216,11 @@ async function getFrontPage(
     ? await getFile(survey.backgroundImageName, survey.backgroundImagePath)
     : null;
 
+  const personalInfoAnswerEntry = answerEntries.find(
+    (entry) => entry.type === 'personal-info',
+  );
+
+  // Only print the personal info if it was given as an answer to a question in this survey
   const personalInfoQuestion = survey.pages
     .flatMap((page) =>
       page.sections.flatMap((section) => [
@@ -223,11 +228,11 @@ async function getFrontPage(
         ...(section.followUpSections ?? []),
       ]),
     )
-    .find((section) => section.type === 'personal-info');
-
-  const personalInfoAnswerEntry = answerEntries.find(
-    (entry) => entry.type === 'personal-info',
-  );
+    .find(
+      (section): section is SurveyPersonalInfoQuestion =>
+        section.type === 'personal-info' &&
+        section.id === personalInfoAnswerEntry?.sectionId,
+    );
 
   const personalInfo = getPersonalInfoForPrint(
     personalInfoQuestion,

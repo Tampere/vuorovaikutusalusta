@@ -198,24 +198,26 @@ async function savePersonalInfo(personalInfo: DBPersonalInfo) {
   );
 }
 
-/** Get decrypted personal info question answer from database */
+/** Get decrypted personal info question answer for a submission of the given survey from database */
 async function getPersonalInfo(
+  surveyId: number,
   submissionId: number,
 ): Promise<AnswerEntry<'personal-info'> | null> {
   const result = await getDb().oneOrNone<DBPersonalInfo>(
     `
     SELECT
-      submission_id,
-      section_id,
-      pgp_sym_decrypt(name, $(encryptionKey)) as name,
-      pgp_sym_decrypt(email, $(encryptionKey)) as email,
-      pgp_sym_decrypt(phone, $(encryptionKey)) as phone,
-      pgp_sym_decrypt(address, $(encryptionKey)) as address,
-      pgp_sym_decrypt(custom, $(encryptionKey))::text[] as custom
-    FROM data.personal_info
-    WHERE submission_id = $(submissionId);
+      pi.submission_id,
+      pi.section_id,
+      pgp_sym_decrypt(pi.name, $(encryptionKey)) as name,
+      pgp_sym_decrypt(pi.email, $(encryptionKey)) as email,
+      pgp_sym_decrypt(pi.phone, $(encryptionKey)) as phone,
+      pgp_sym_decrypt(pi.address, $(encryptionKey)) as address,
+      pgp_sym_decrypt(pi.custom, $(encryptionKey))::text[] as custom
+    FROM data.personal_info pi
+    INNER JOIN data.submission s ON s.id = pi.submission_id
+    WHERE s.id = $(submissionId) AND s.survey_id = $(surveyId);
   `,
-    { submissionId, encryptionKey },
+    { surveyId, submissionId, encryptionKey },
   );
 
   if (!result) {
@@ -966,10 +968,12 @@ export async function getSurveyAnswerLanguage(token: string) {
  * @returns Answer entries for the submission
  */
 export async function getUnfinishedAnswerEntries(token: string) {
-  const { id: submissionId } = await getDb().oneOrNone<{ id: number }>(
-    `SELECT id FROM data.submission WHERE unfinished_token = $1`,
-    [token],
-  );
+  const { id: submissionId, survey_id: surveyId } = await getDb().oneOrNone<{
+    id: number;
+    survey_id: number;
+  }>(`SELECT id, survey_id FROM data.submission WHERE unfinished_token = $1`, [
+    token,
+  ]);
 
   if (!submissionId) {
     throw new NotFoundError(`Token not found`);
@@ -1011,7 +1015,7 @@ export async function getUnfinishedAnswerEntries(token: string) {
       throw new BadRequestError(`Invalid token`);
     });
 
-  const personalInfo = await getPersonalInfo(submissionId);
+  const personalInfo = await getPersonalInfo(surveyId, submissionId);
 
   return [
     ...(rows ? dbAnswerEntriesToAnswerEntries(rows) : []),
@@ -1020,12 +1024,14 @@ export async function getUnfinishedAnswerEntries(token: string) {
 }
 
 /**
- * Gets answer entries for given submission ID.
+ * Gets answer entries for given submission ID, if it belongs to the given survey.
+ * @param surveyId Survey ID
  * @param submissionId Submission ID
  * @param withPersonalInfo Should personal information be included
  * @returns Answer entries
  */
 export async function getAnswerEntries(
+  surveyId: number,
   submissionId: number,
   withPersonalInfo: boolean = false,
 ) {
@@ -1057,30 +1063,40 @@ export async function getAnswerEntries(
       INNER JOIN data.answer_entry ae ON ae.submission_id = s.id
       INNER JOIN data.page_section ps ON ps.id = ae.section_id
       INNER JOIN data.survey_page sp ON sp.id = ps.survey_page_id
-    WHERE s.id = $1
+    WHERE s.id = $1 AND s.survey_id = $2
     ORDER BY sp.idx, ps.idx ASC
   `,
-    [submissionId],
+    [submissionId, surveyId],
   );
 
   const personalInfo = withPersonalInfo
-    ? [await getPersonalInfo(submissionId)]
-    : [];
+    ? await getPersonalInfo(surveyId, submissionId)
+    : null;
 
-  return [...dbAnswerEntriesToAnswerEntries(rows), ...personalInfo];
+  return [
+    ...dbAnswerEntriesToAnswerEntries(rows),
+    ...(personalInfo ? [personalInfo] : []),
+  ];
 }
 
 /**
- * Get timestamp of the given submission (=updated at)
+ * Get timestamp of the given submission (=updated at).
+ * Throws a not found error if the submission doesn't belong to the given survey.
+ * @param surveyId Survey ID
  * @param submissionId Submission ID
  * @returns Timestamp
  */
-export async function getTimestamp(submissionId: number) {
-  const { updated_at } = await getDb().one<{ updated_at: Date }>(
-    `SELECT updated_at FROM data.submission WHERE id = $1`,
-    [submissionId],
+export async function getTimestamp(surveyId: number, submissionId: number) {
+  const row = await getDb().oneOrNone<{ updated_at: Date }>(
+    `SELECT updated_at FROM data.submission WHERE id = $1 AND survey_id = $2`,
+    [submissionId, surveyId],
   );
-  return updated_at;
+  if (!row) {
+    throw new NotFoundError(
+      `Submission with ID ${submissionId} not found in survey ${surveyId}`,
+    );
+  }
+  return row.updated_at;
 }
 
 /**
