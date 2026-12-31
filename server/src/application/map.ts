@@ -1,7 +1,9 @@
 import { MapLayer } from '@interfaces/survey';
+import logger from '@src/logger';
 import { sortedBaseLayersFirst } from '@src/mapUtils';
 import fetch, { Response } from 'node-fetch';
-import { NotFoundError } from '../error';
+import { BadRequestError, InternalServerError, NotFoundError } from '../error';
+import { parseAllowedMapUrl } from './mapUrl';
 
 const oskariLayerSelectionPluginId =
   'Oskari.mapframework.bundle.mapmodule.plugin.LayerSelectionPlugin' as const;
@@ -32,12 +34,20 @@ export async function getAvailableMapLayers(
   if (!mapUrl) {
     return [];
   }
-  // Separate query parameters and possible trailing slash
-  const [baseUrl, queryParams] = mapUrl.split(/\/?\?/);
+  const url = parseAllowedMapUrl(mapUrl);
+  if (!url) {
+    throw new BadRequestError('Map URL is not allowed');
+  }
+  // Build the request URL without possible trailing slash, credentials and hash
+  const actionUrl = new URL(
+    `${url.origin}${url.pathname.replace(/\/$/, '')}/action`,
+  );
+  actionUrl.search = `action_route=GetAppSetup&${url.search.slice(1)}`;
   try {
-    const response: Response = await fetch(
-      `${baseUrl}/action?action_route=GetAppSetup&${queryParams}`,
-    );
+    // Don't follow redirects, as they could lead outside the allowed servers
+    const response: Response = await fetch(actionUrl.href, {
+      redirect: 'error',
+    });
     const responseJson = (await response.json()) as OskariAppSetup;
 
     const baseLayers =
@@ -67,9 +77,11 @@ export async function getAvailableMapLayers(
     }
     return layers;
   } catch (error) {
-    if (error.code === 'ENOTFOUND') {
+    if (error instanceof NotFoundError || error.code === 'ENOTFOUND') {
       throw new NotFoundError('Map not found');
     }
-    throw error;
+    // The original error might reveal details about the network or the response - only log it
+    logger.error(`Error fetching map layers: ${error}`);
+    throw new InternalServerError('Unable to fetch map layers');
   }
 }
