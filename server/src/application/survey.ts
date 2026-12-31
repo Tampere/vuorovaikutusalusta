@@ -43,6 +43,7 @@ import { geometryToGeoJSONFeatureCollection } from '@src/mapUtils';
 import { compressImage } from '@src/utils';
 import { Geometry } from 'geojson';
 import pgPromise from 'pg-promise';
+import { validateSurveyContentIds } from './surveyContentIds';
 
 const surveySectionCountLimitations: Partial<
   Record<SurveyPageSection['type'], number>
@@ -1928,20 +1929,24 @@ async function updateSurveyConditions(survey: Survey, t: pgPromise.ITask<{}>) {
       });
 
       await deleteSectionConditions([page.id], sectionIds, t);
-      Object.entries(page.conditions).map(async ([sectionId, conditions]) => {
-        // Filter out null values from conditions caused by trying to save "-" as numeric condition
-        const validConditions = {
-          equals: conditions.equals.filter((value) => value != null),
-          lessThan: conditions.lessThan.filter((value) => value != null),
-          greaterThan: conditions.greaterThan.filter((value) => value != null),
-        };
-        await upsertSectionConditions(
-          Number(sectionId),
-          page.id,
-          validConditions,
-          t,
-        );
-      });
+      await Promise.all(
+        Object.entries(page.conditions).map(async ([sectionId, conditions]) => {
+          // Filter out null values from conditions caused by trying to save "-" as numeric condition
+          const validConditions = {
+            equals: conditions.equals.filter((value) => value != null),
+            lessThan: conditions.lessThan.filter((value) => value != null),
+            greaterThan: conditions.greaterThan.filter(
+              (value) => value != null,
+            ),
+          };
+          await upsertSectionConditions(
+            Number(sectionId),
+            page.id,
+            validConditions,
+            t,
+          );
+        }),
+      );
     }),
   );
 }
@@ -1953,6 +1958,8 @@ async function updateSurveyConditions(survey: Survey, t: pgPromise.ITask<{}>) {
 export async function updateSurvey(survey: Survey) {
   // Wrap all of the upserting goodness inside a single transaction
   await getDb().tx(async (t) => {
+    await validateSurveyContentIds(survey, t);
+
     // Update the survey itself
     const surveyRow = await t
       .one<DBSurvey>(
@@ -2040,7 +2047,7 @@ export async function updateSurvey(survey: Survey) {
       getMultiUpdateQuery(
         surveyPagesToRows(survey.pages, survey.id),
         surveyPageColumnSet,
-      ) + ' WHERE t.id = v.id',
+      ) + ' WHERE t.id = v.id AND t.survey_id = v.survey_id',
     );
 
     await updateSurveyConditions(survey, t);

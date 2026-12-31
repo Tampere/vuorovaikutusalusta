@@ -323,6 +323,8 @@ router.post(
     const newPages = surveyWithDuplicatedFiles.pages.map((page, index) => ({
       ...page,
       id: pageSkeletons[index].id,
+      // Page conditions refer to the sections of the original survey, so they can't be used in the copy
+      conditions: {},
     }));
 
     const newSurvey = {
